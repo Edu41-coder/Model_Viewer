@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Prueba de exportaciones</title>
+<style>body{margin:0;font:12px sans-serif}pre{margin:0;white-space:pre-wrap}</style></head>
+<body><pre id="out">esperando…</pre>
+<iframe id="f" style="width:1600px;height:960px;border:0"></iframe>
+<script>
+// Solo para pruebas (etapa 10): para cada caso de ui_smoke.html, comprueba que cada panel tiene
+// datos exportables y genera CSV, Excel (todos los paneles), PDF del primer gráfico e informe PDF
+// completo a través de PHP → Python. En --dump-dom imprime "EXPORT OK …" o "EXPORT FALLO …".
+const CASES = (new URLSearchParams(location.search).get("cases") || "1,2,3,5,6,7,8,9").split(",");
+const f = document.getElementById("f");
+const out = document.getElementById("out");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fails = [];
+const log = [];
+
+function load(src) {
+  return new Promise((res) => { f.onload = () => res(); f.src = src; });
+}
+
+async function post(endpoint, req) {
+  const r = await fetch(`../api/${endpoint}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+  const buf = new Uint8Array(await r.arrayBuffer());
+  const head = String.fromCharCode(...buf.slice(0, 4));
+  return { status: r.status, type: r.headers.get("Content-Type"), size: buf.length, head,
+    text: r.ok ? "" : new TextDecoder().decode(buf).slice(0, 300) };
+}
+
+(async () => {
+  try {
+    for (const c of CASES) {
+      await load(`ui_smoke.html?case=${c}`);
+      await sleep(4500);
+      const w = f.contentWindow;
+      // la sección PIB potencial se calcula bajo demanda
+      const calc = [...w.document.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Calcular");
+      calc.forEach((b) => b.click());
+      if (calc.length) await sleep(15000);
+      const mv = w.__mv;
+      const state = mv.store.get();
+      const descs = Array.from({ length: state.layout }, (_, i) => mv.describePanel(i, state, mv.ctx));
+      for (const d of descs) {
+        const data = mv.chartData(d.chartEl);
+        const n = data.series.length + data.tables.length;
+        if (!n) fails.push(`caso ${c} panel ${d.panel + 1} (${d.section}/${d.chart}): sin datos`);
+        const csv = mv.toCsv(d, data, "es");
+        if (csv.split("\r\n").length < 6) fails.push(`caso ${c} panel ${d.panel + 1}: CSV vacío`);
+        log.push(`${c}/${d.chart}:${data.series.length}s+${data.tables.length}t`);
+      }
+      const checks = [
+        ["export_xlsx.php", await mv.buildRequest(state, mv.ctx, descs, "xlsx", {}, false), "PK"],
+        ["report_pdf.php", await mv.buildRequest(state, mv.ctx, [descs[0]], "chart_pdf", { explanations: true }, true), "%PDF"],
+        ["report_pdf.php", await mv.buildRequest(state, mv.ctx, descs, "report",
+          { cover: true, params: true, scenarios: true, results: true, charts: true, explanations: true, notes: c === "1" }, true), "%PDF"],
+      ];
+      for (const [ep, req, magic] of checks) {
+        const r = await post(ep, req);
+        if (r.status !== 200 || !r.head.startsWith(magic)) fails.push(`caso ${c} ${req.kind}: HTTP ${r.status} ${r.text}`);
+        else log.push(`${c}/${req.kind}:${Math.round(r.size / 1024)}KB`);
+      }
+    }
+    out.textContent = fails.length ? `EXPORT FALLO (${fails.length}) ${JSON.stringify(fails)}`
+      : `EXPORT OK: ${CASES.length} casos; ${log.join(" ")}`;
+  } catch (e) {
+    out.textContent = `EXPORT FALLO excepción: ${e.stack || e}`;
+  }
+})();
+</script></body></html>

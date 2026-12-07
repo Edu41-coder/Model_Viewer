@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Recorrido del catálogo de gráficos</title>
+<style>body{margin:0;font:12px monospace}iframe{width:1400px;height:900px;border:0}</style></head>
+<body><pre id="out">esperando…</pre><iframe id="f" src="../"></iframe>
+<script type="module">
+// Solo para pruebas: recorre cada sección × gráfico × modo × preset en un panel y comprueba que
+// se dibuja algo (SVG de Plotly o tabla/nota) sin errores. Imprime "CATALOGO OK …" o "CATALOGO FALLO …".
+// La sección 5 (PIB potencial) necesita Python: aquí solo se comprueba que no falla sin resultados.
+const f = document.getElementById("f");
+const out = document.getElementById("out");
+const errors = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+f.addEventListener("load", () => run().catch((e) => { out.textContent = `CATALOGO FALLO excepción: ${e.stack || e}`; }));
+async function run() {
+  const w = f.contentWindow;
+  w.addEventListener("error", (e) => errors.push(`JS: ${e.message}`));
+  const origErr = w.console.error;
+  w.console.error = (...a) => { errors.push(`console: ${a.map(String).join(" ").slice(0, 200)}`); origErr.apply(w.console, a); };
+  await wait(1500);
+  const { store } = w.__mv;
+  const { SECTIONS } = await import("../assets/js/ui/panels.js");
+  const presets = ["paper_open", "paper_closed", "macronia_expanded", "bolivia"];
+  let n = 0;
+  for (const preset of presets) {
+    store.replace({ ...store.get(), presetId: preset });
+    w.localStorage.clear();
+    // carga limpia del preset (como el selector de la barra superior)
+    const { defaultState } = await import("../assets/js/ui/store.js");
+    const boot = JSON.parse(f.contentDocument.getElementById("mv-boot").textContent);
+    store.replace({ ...defaultState(boot.presets, preset), layout: 1 });
+    await wait(100);
+    for (const sec of SECTIONS) {
+      for (const [chart] of sec.charts) {
+        for (const mode of sec.modes ? sec.modes.map(([m]) => m) : [null]) {
+          store.update((d) => { d.panels[0] = { ...d.panels[0], section: sec.id, chart, mode: mode || d.panels[0].mode }; });
+          await wait(120);
+          n++;
+          out.textContent = `progreso ${n}: ${preset}/${sec.id}/${chart}`;
+          const panel = f.contentDocument.querySelector(".panel");
+          const chartEl = panel.querySelector(".chart");
+          const drew = chartEl.querySelector(".main-svg, table, p");
+          const bad = [...panel.querySelectorAll(".notice.error")].map((x) => x.textContent.trim());
+          if (!drew && sec.id !== "potential") errors.push(`${preset}/${sec.id}/${chart}/${mode}: no dibuja nada`);
+          for (const b of bad) if (!/potential/.test(sec.id)) errors.push(`${preset}/${sec.id}/${chart}/${mode}: ${b.slice(0, 160)}`);
+        }
+      }
+    }
+  }
+  // etapa 9: cada gráfico tiene explicación y sus fórmulas se compilan sin errores de KaTeX
+  const { loadExplanation } = await import("../assets/js/ui/explain.js");
+  window.katex = w.katex;
+  let nx = 0;
+  for (const sec of SECTIONS) {
+    for (const [chart] of sec.charts) {
+      const html = await loadExplanation(sec.id, chart);
+      nx++;
+      if (!html) { errors.push(`sin explicación: ${sec.id}/${chart}`); continue; }
+      if (html.includes("katex-error")) {
+        const m = html.match(/katex-error[^>]*title="([^"]*)"/);
+        errors.push(`KaTeX en ${sec.id}/${chart}: ${m ? m[1].slice(0, 120) : "?"}`);
+      }
+      if (/\$[^<]{0,40}\$/.test(html.replace(/<[^>]+>/g, ""))) errors.push(`fórmula sin procesar en ${sec.id}/${chart}`);
+    }
+  }
+  const notes = await (await fetch("../content/es/erratas.md")).text();
+  const { renderMarkdown } = await import("../assets/js/ui/markdown.js");
+  if (renderMarkdown(notes).includes("katex-error")) errors.push("KaTeX en erratas.md");
+  for (const doc of ["manual.md", "manual_test.md"]) {        // etapa 12: ayuda
+    const r = await fetch(`../content/es/${doc}`);
+    if (!r.ok) { errors.push(`falta ${doc}`); continue; }
+    if (renderMarkdown(await r.text()).includes("katex-error")) errors.push(`KaTeX en ${doc}`);
+  }
+  out.textContent = errors.length ? `CATALOGO FALLO (${errors.length}) ${JSON.stringify(errors.slice(0, 30))}`
+    : `CATALOGO OK: ${n} combinaciones sin errores; ${nx} explicaciones correctas`;
+}
+</script></body></html>

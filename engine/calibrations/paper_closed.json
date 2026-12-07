@@ -1,0 +1,164 @@
+{
+  "id": "paper_closed",
+  "label": "Paper — economía cerrada (Fig. 1–2)",
+  "mode": "closed",
+  "notes": "Calibración exacta de la hoja de Tanner (FEB2017).",
+  "params": {
+    "A": {
+      "value": 0.15,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C3"
+    },
+    "rho_time": {
+      "value": 0.02,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C4"
+    },
+    "tau": {
+      "value": 0.15,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C5"
+    },
+    "L": {
+      "value": 145.0,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C6"
+    },
+    "delta": {
+      "value": 0.05,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C7"
+    },
+    "alpha": {
+      "value": 0.3,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C8"
+    },
+    "K_SS": {
+      "value": 61.15271113874096,
+      "status": "excel_derived",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C9"
+    },
+    "Y_P": {
+      "value": 16.787018743968105,
+      "status": "excel_derived",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C10"
+    },
+    "psi": {
+      "value": 0.18214285714285716,
+      "status": "excel_derived",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C14"
+    },
+    "c_lr": {
+      "value": 0.6678571428571428,
+      "status": "excel_derived",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!G8"
+    },
+    "gamma": {
+      "value": 0.15,
+      "status": "excel_derived",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!F19"
+    },
+    "sigma_cyc": {
+      "value": 0.7,
+      "status": "transformed",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!I8 (1 - celda)"
+    },
+    "phi_Ir": {
+      "value": -0.6,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!H14"
+    },
+    "pi_star": {
+      "value": 0.03,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C19"
+    },
+    "r_bar": {
+      "value": 0.02,
+      "status": "excel_derived",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!C20"
+    },
+    "beta_pi": {
+      "value": 1.5,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!F32"
+    },
+    "beta_gap": {
+      "value": 0.5,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!H32"
+    },
+    "eta": {
+      "value": 0.7,
+      "status": "excel",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!F38"
+    }
+  },
+  "reference": [
+    {
+      "id": "base",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!columna R",
+      "tolerance": 1e-09,
+      "shocks": {
+        "gp": 0,
+        "tp": 0,
+        "ss": 0,
+        "pie_gap": 0,
+        "r_disc": 0
+      },
+      "expected": {
+        "gap": 0,
+        "pi": 0.03,
+        "r": 0.02,
+        "Y": 16.787018743968105,
+        "C": 11.21133037543584,
+        "I": 3.057635556937048,
+        "G": 2.5180528115952154
+      }
+    },
+    {
+      "id": "alt(i)",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!columna T",
+      "tolerance": 1e-09,
+      "shocks": {
+        "gp": 0.01,
+        "tp": 0,
+        "ss": 0,
+        "pie_gap": 0,
+        "r_disc": 0
+      },
+      "expected": {
+        "gap": 0.006786233640329617,
+        "pi": 0.03969461948618516,
+        "r": 0.02824042656325739,
+        "Y": 16.900939375289266,
+        "C": 11.240380136422736,
+        "I": 2.9746362398316313,
+        "G": 2.6859229990348967
+      }
+    },
+    {
+      "id": "alt(ii)",
+      "source": "Tanner HHG CLOSED ECON VERSION FOR RELEASE FEB2017.xlsx!MAIN CLOSED ECONOMY!columna V",
+      "tolerance": 1e-09,
+      "shocks": {
+        "gp": 0.01,
+        "tp": 0,
+        "ss": 0,
+        "pie_gap": 0,
+        "r_disc": -0.01
+      },
+      "expected": {
+        "gap": 0.010857973824527387,
+        "pi": 0.045511391177896265,
+        "r": 0.023184682501211827,
+        "Y": 16.96929175408196,
+        "C": 11.257809993014874,
+        "I": 3.02555876203219,
+        "G": 2.6859229990348967
+      }
+    }
+  ],
+  "schema_version": 1
+}

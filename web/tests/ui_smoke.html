@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Prueba de humo de la interfaz</title></head>
+<body>
+<p>Prepara un estado de prueba en localStorage y abre la aplicación. Uso: <code>ui_smoke.html?case=1..10</code></p>
+<script>
+// Solo para pruebas: escribe un estado guardado y redirige a la interfaz.
+const CASES = {
+  1: { presetId: "paper_open", layout: 4, panels: [
+       { section: "open", chart: "isrr", mode: "flexible" }, { section: "open", chart: "phillips", mode: "fixed" },
+       { section: "closed", chart: "isrr" }, { section: "open", chart: "summary", mode: "flexible" }] },
+  2: { presetId: "bolivia", layout: 4, panels: [
+       { section: "steady", chart: "sweep" }, { section: "dynamic", chart: "paths" },
+       { section: "potential", chart: "c_levels" }, { section: "potential", chart: "c_gap" }] },
+  3: { presetId: "bolivia", layout: 3, panels: [
+       { section: "potential", chart: "c_lambda" }, { section: "potential", chart: "c_table" },
+       { section: "steady", chart: "table" }, { section: "open", chart: "nxq" }] },
+  4: { presetId: "macronia_expanded", layout: 2, panels: [
+       { section: "open", chart: "isrr", mode: "flexible" }, { section: "dynamic", chart: "paths" },
+       { section: "open", chart: "nxq" }, { section: "open", chart: "nxq" }] },
+  5: { presetId: "paper_open", layout: 4, panels: [
+       { section: "open", chart: "gapshock", mode: "flexible" }, { section: "open", chart: "gapdemand", mode: "flexible" },
+       { section: "open", chart: "relprices", mode: "flexible" }, { section: "open", chart: "taylor", mode: "flexible" }] },
+  6: { presetId: "paper_open", layout: 4, panels: [
+       { section: "open", chart: "eml", mode: "flexible" }, { section: "open", chart: "emlmap", mode: "flexible" },
+       { section: "open", chart: "sweep", mode: "flexible" }, { section: "open", chart: "constraints", mode: "flexible" }] },
+  7: { presetId: "paper_closed", layout: 4, panels: [
+       { section: "closed", chart: "gapshock" }, { section: "closed", chart: "compare" },
+       { section: "open", chart: "multipliers", mode: "flexible" }, { section: "open", chart: "levels", mode: "fixed" }] },
+  8: { presetId: "macronia_expanded", layout: 4, panels: [
+       { section: "dynamic", chart: "isrr_t" }, { section: "dynamic", chart: "sensitivity" },
+       { section: "steady", chart: "composition" }, { section: "open", chart: "gapshock", mode: "flexible" }] },
+  9: { presetId: "macronia_expanded", layout: 4, scenarios: [
+       { name: "Base", enabled: true, shocks: {} },
+       { name: "Alt. 1 — TT −4 % y venta de reservas", enabled: true, shocks: { ln_tt: -0.04, fx_res: -0.004 } },
+       { name: "Alt. 2 — entrada de capitales (ka 1 %)", enabled: true, shocks: { ka: 0.01 } },
+       { name: "Alt. 3 — efp 2 %", enabled: true, shocks: { efp: 0.02 } }], panels: [
+       { section: "open", chart: "bop", mode: "flexible" }, { section: "open", chart: "extdebt", mode: "flexible" },
+       { section: "open", chart: "fiscalcb", mode: "flexible" }, { section: "open", chart: "risk", mode: "flexible" }] },
+  10: { presetId: "bolivia", layout: 2, scenarios: [
+       { name: "Base", enabled: true, shocks: {} },
+       { name: "Alt. 1 — TT −4 %", enabled: true, shocks: { ln_tt: -0.04 } },
+       { name: "Alt. 2 — salida de capitales", enabled: true, shocks: { ka: -0.02 } },
+       { name: "Alt. 3", enabled: false, shocks: {} }], panels: [
+       { section: "open", chart: "riskprob", mode: "flexible" }, { section: "open", chart: "bop", mode: "fixed" },
+       { section: "open", chart: "isrr", mode: "flexible" }, { section: "open", chart: "isrr", mode: "flexible" }] },
+};
+const c = CASES[new URLSearchParams(location.search).get("case")] || CASES[1];
+localStorage.setItem("model_viewer.state.v1", JSON.stringify({ version: 1, ...c,
+  panels: c.panels.map((p) => ({ units: {}, ...p })) }));
+location.replace("../");
+</script>
+</body></html>

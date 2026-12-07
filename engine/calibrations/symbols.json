@@ -1,0 +1,1163 @@
+{
+ "schema_version": 1,
+ "notes": "Diccionario único de nombres. kind: rate (tasa, fracción anual), share (ratio a Y^P), coef (coeficiente), elasticity, level (unidades monetarias o reales), count, index. range = [min, max, paso] sugerido para deslizadores.",
+ "groups": {
+  "long_run": "Largo plazo / estado estacionario",
+  "households": "Hogares y fiscal",
+  "investment": "Inversión",
+  "external": "Sector externo",
+  "monetary": "Política monetaria",
+  "supply": "Oferta (curva de Phillips)",
+  "credit": "Mercado de crédito (modelo ampliado)",
+  "dynamic": "Dinámica"
+ },
+ "params": {
+  "A": {
+   "latex": "A",
+   "label": "PTF (economía cerrada)",
+   "desc": "Productividad total de los factores en Y = A K^α L^{1−α}.",
+   "kind": "coef",
+   "eq": "36",
+   "group": "long_run",
+   "range": [
+    0.05,
+    0.5,
+    0.005
+   ]
+  },
+  "A_N": {
+   "latex": "A_N",
+   "label": "PTF no transables",
+   "desc": "Productividad total de los factores del sector no transable.",
+   "kind": "coef",
+   "eq": "43",
+   "group": "long_run",
+   "range": [
+    0.05,
+    20,
+    0.01
+   ]
+  },
+  "A_X": {
+   "latex": "A_X",
+   "label": "PTF exportables",
+   "desc": "Productividad total de los factores del sector exportador.",
+   "kind": "coef",
+   "eq": "43",
+   "group": "long_run",
+   "range": [
+    0.05,
+    20,
+    0.01
+   ]
+  },
+  "P_X": {
+   "latex": "P_X",
+   "label": "Precio relativo de exportables",
+   "desc": "Precio de largo plazo de las exportaciones (P_N = 1).",
+   "kind": "coef",
+   "eq": "43",
+   "group": "long_run",
+   "range": [
+    0.5,
+    2,
+    0.01
+   ]
+  },
+  "alpha": {
+   "latex": "\\alpha",
+   "label": "Participación del capital",
+   "desc": "Elasticidad del producto respecto al capital.",
+   "kind": "coef",
+   "eq": "36, 43",
+   "group": "long_run",
+   "range": [
+    0.1,
+    0.6,
+    0.01
+   ]
+  },
+  "delta": {
+   "latex": "\\delta",
+   "label": "Tasa de depreciación",
+   "desc": "Depreciación anual del capital.",
+   "kind": "rate",
+   "eq": "38, 44",
+   "group": "long_run",
+   "range": [
+    0.01,
+    0.15,
+    0.005
+   ]
+  },
+  "tau": {
+   "latex": "\\tau",
+   "label": "Tasa impositiva",
+   "desc": "Impuestos como fracción del producto (= gasto público de largo plazo).",
+   "kind": "share",
+   "eq": "1b",
+   "group": "households",
+   "range": [
+    0.0,
+    0.5,
+    0.005
+   ]
+  },
+  "tau_cyc": {
+   "latex": "\\tau_{cyc}",
+   "label": "Tasa impositiva cíclica",
+   "desc": "Tasa que afecta a la renta disponible cíclica; igual a τ en el paper (nota 4: estabilizadores automáticos).",
+   "kind": "share",
+   "eq": "5, nota 4",
+   "group": "households",
+   "range": [
+    0.0,
+    0.6,
+    0.005
+   ]
+  },
+  "L": {
+   "latex": "L",
+   "label": "Fuerza laboral",
+   "desc": "Trabajo total (fijo).",
+   "kind": "count",
+   "eq": "36, 43",
+   "group": "long_run",
+   "range": [
+    1,
+    1000,
+    1
+   ]
+  },
+  "L_N": {
+   "latex": "L_N",
+   "label": "Empleo no transable",
+   "desc": "Empleo en el sector no transable (las hojas usan L/1.03 o L/1.2).",
+   "kind": "count",
+   "eq": "43",
+   "group": "long_run",
+   "range": [
+    1,
+    1000,
+    0.1
+   ]
+  },
+  "rho_time": {
+   "latex": "\\rho",
+   "label": "Tasa de preferencia temporal",
+   "desc": "Tasa subjetiva de descuento de la economía cerrada (= r̄ en estado estacionario).",
+   "kind": "rate",
+   "eq": "37–39",
+   "group": "long_run",
+   "range": [
+    0.0,
+    0.1,
+    0.001
+   ]
+  },
+  "K_SS": {
+   "latex": "K^{SS}",
+   "label": "Capital de estado estacionario",
+   "desc": "Stock de capital de estado estacionario.",
+   "kind": "level",
+   "eq": "39, 45",
+   "group": "long_run",
+   "range": null
+  },
+  "K_Y": {
+   "latex": "K/Y",
+   "label": "Ratio capital/producto",
+   "desc": "Ratio capital/producto de estado estacionario.",
+   "kind": "coef",
+   "eq": "41, 51",
+   "group": "long_run",
+   "range": [
+    0.5,
+    6,
+    0.01
+   ]
+  },
+  "Y_P": {
+   "latex": "Y^P",
+   "label": "PIB potencial",
+   "desc": "Producto potencial (de estado estacionario) en unidades monetarias.",
+   "kind": "level",
+   "eq": "40, 46",
+   "group": "long_run",
+   "range": [
+    0.01,
+    100000,
+    0.01
+   ]
+  },
+  "c_lr": {
+   "latex": "1-\\tilde{\\sigma}",
+   "label": "Consumo de largo plazo / Y^P",
+   "desc": "Propensión media al consumo de largo plazo, neta de impuestos.",
+   "kind": "share",
+   "eq": "6b, 42, 52",
+   "group": "households",
+   "range": [
+    0.3,
+    0.9,
+    0.005
+   ]
+  },
+  "psi": {
+   "latex": "\\psi",
+   "label": "Inversión de largo plazo / Y^P",
+   "desc": "Inversión de reposición de estado estacionario: δ·K/Y.",
+   "kind": "share",
+   "eq": "7, 41, 51",
+   "group": "investment",
+   "range": [
+    0.05,
+    0.4,
+    0.001
+   ]
+  },
+  "gamma": {
+   "latex": "\\gamma",
+   "label": "Gasto público / Y^P",
+   "desc": "Gasto público de largo plazo (= τ, presupuesto equilibrado).",
+   "kind": "share",
+   "eq": "3, 52",
+   "group": "households",
+   "range": [
+    0.0,
+    0.5,
+    0.005
+   ]
+  },
+  "nx": {
+   "latex": "nx",
+   "label": "Exportaciones netas / Y^P",
+   "desc": "Saldo comercial de largo plazo (= −z, transferencias externas).",
+   "kind": "share",
+   "eq": "50",
+   "group": "external",
+   "range": [
+    -0.2,
+    0.2,
+    0.001
+   ]
+  },
+  "x": {
+   "latex": "x",
+   "label": "Exportaciones / Y^P",
+   "desc": "Participación de largo plazo de las exportaciones.",
+   "kind": "share",
+   "eq": "16, 49",
+   "group": "external",
+   "range": [
+    0.0,
+    0.8,
+    0.001
+   ]
+  },
+  "im": {
+   "latex": "im",
+   "label": "Importaciones / Y^P",
+   "desc": "Participación de largo plazo de las importaciones.",
+   "kind": "share",
+   "eq": "18",
+   "group": "external",
+   "range": [
+    0.0,
+    0.8,
+    0.001
+   ]
+  },
+  "r_bar": {
+   "latex": "\\bar{r}",
+   "label": "Tasa real natural",
+   "desc": "Tasa real neutral; en economía abierta r̄ = r̄^{EXT} + \\overline{rp}.",
+   "kind": "rate",
+   "eq": "7, 18–19",
+   "group": "monetary",
+   "range": [
+    -0.02,
+    0.08,
+    0.0005
+   ]
+  },
+  "r_ext_bar": {
+   "latex": "\\bar{r}^{EXT}",
+   "label": "Tasa real externa de base",
+   "desc": "Tasa real internacional de referencia.",
+   "kind": "rate",
+   "eq": "p. 18",
+   "group": "external",
+   "range": [
+    -0.02,
+    0.06,
+    0.0005
+   ]
+  },
+  "rp_bar": {
+   "latex": "\\overline{rp}",
+   "label": "Prima de riesgo de base",
+   "desc": "Prima de riesgo país de referencia.",
+   "kind": "rate",
+   "eq": "p. 18",
+   "group": "external",
+   "range": [
+    0.0,
+    0.1,
+    0.0005
+   ]
+  },
+  "pi_star": {
+   "latex": "\\pi^*",
+   "label": "Meta de inflación",
+   "desc": "Inflación objetivo del banco central.",
+   "kind": "rate",
+   "eq": "10, 25",
+   "group": "monetary",
+   "range": [
+    0.0,
+    0.15,
+    0.001
+   ]
+  },
+  "pi_ext_bar": {
+   "latex": "\\bar{\\pi}^{EXT}",
+   "label": "Inflación externa de base",
+   "desc": "Inflación internacional de referencia (ancla con tipo de cambio fijo).",
+   "kind": "rate",
+   "eq": "hoja tipo fijo",
+   "group": "external",
+   "range": [
+    0.0,
+    0.1,
+    0.001
+   ]
+  },
+  "sigma_cyc": {
+   "latex": "\\sigma_{cyc}",
+   "label": "Ahorro cíclico",
+   "desc": "Tasa de ahorro sobre la renta transitoria; 1−σ_cyc es la propensión marginal a consumir de corto plazo.",
+   "kind": "coef",
+   "eq": "6b",
+   "group": "households",
+   "range": [
+    0.0,
+    1.0,
+    0.01
+   ]
+  },
+  "phi_Cr": {
+   "latex": "\\varphi_{Cr}",
+   "label": "Sensibilidad del consumo a r",
+   "desc": "Respuesta del consumo a la tasa real (solo modelo ampliado).",
+   "kind": "coef",
+   "eq": "hoja ampliada",
+   "group": "households",
+   "range": [
+    -2,
+    0,
+    0.01
+   ]
+  },
+  "g_cyc": {
+   "latex": "g_{cyc}",
+   "label": "Gasto público cíclico",
+   "desc": "Respuesta del gasto público al gap (solo modelo ampliado).",
+   "kind": "coef",
+   "eq": "hoja ampliada",
+   "group": "households",
+   "range": [
+    -1,
+    1,
+    0.01
+   ]
+  },
+  "phi_Ir": {
+   "latex": "\\varphi_{Ir}",
+   "label": "Sensibilidad de la inversión a r",
+   "desc": "Respuesta de la inversión (en % de Y^P) a la tasa real (<0).",
+   "kind": "coef",
+   "eq": "8",
+   "group": "investment",
+   "range": [
+    -3,
+    0,
+    0.01
+   ]
+  },
+  "phi_Icyc": {
+   "latex": "\\varphi_{Icyc}",
+   "label": "Acelerador de la inversión",
+   "desc": "Respuesta de la inversión al gap.",
+   "kind": "coef",
+   "eq": "A2",
+   "group": "investment",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "eta_x": {
+   "latex": "\\eta_x",
+   "label": "Respuesta de las exportaciones",
+   "desc": "Respuesta de las exportaciones a su precio relativo (>0).",
+   "kind": "elasticity",
+   "eq": "16",
+   "group": "external",
+   "range": [
+    0,
+    3,
+    0.01
+   ]
+  },
+  "eta_im": {
+   "latex": "\\eta_{im}",
+   "label": "Respuesta de las importaciones",
+   "desc": "Respuesta de las importaciones a su precio relativo (<0).",
+   "kind": "elasticity",
+   "eq": "18",
+   "group": "external",
+   "range": [
+    -3,
+    0,
+    0.01
+   ]
+  },
+  "im_cyc": {
+   "latex": "im_{cyc}",
+   "label": "Propensión marginal a importar",
+   "desc": "Respuesta de las importaciones al gap (≥0).",
+   "kind": "coef",
+   "eq": "18",
+   "group": "external",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "nu": {
+   "latex": "\\nu",
+   "label": "Peso de las exportaciones en P^{EXT}",
+   "desc": "Ponderación de los precios de exportación en el nivel de precios externo.",
+   "kind": "coef",
+   "eq": "21",
+   "group": "external",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "beta_pi": {
+   "latex": "\\beta_\\pi",
+   "label": "Respuesta a la inflación",
+   "desc": "Coeficiente de la brecha de inflación en la regla de Taylor.",
+   "kind": "coef",
+   "eq": "10, 25",
+   "group": "monetary",
+   "range": [
+    0,
+    4,
+    0.01
+   ]
+  },
+  "beta_gap": {
+   "latex": "\\beta_{gap}",
+   "label": "Respuesta al gap",
+   "desc": "Coeficiente del gap de producto en la regla de Taylor.",
+   "kind": "coef",
+   "eq": "10, 25",
+   "group": "monetary",
+   "range": [
+    0,
+    3,
+    0.01
+   ]
+  },
+  "beta_efp": {
+   "latex": "\\beta_{efp}",
+   "label": "Defensa de la moneda",
+   "desc": "Coeficiente de las presiones financieras externas en la regla de Taylor (1 en el paper; mayor = más intervención, 'miedo a flotar').",
+   "kind": "coef",
+   "eq": "25",
+   "group": "monetary",
+   "range": [
+    0,
+    3,
+    0.01
+   ]
+  },
+  "eta": {
+   "latex": "\\eta",
+   "label": "Elasticidad de la oferta",
+   "desc": "Elasticidad de corto plazo de la oferta agregada; 1/η es la pendiente de la curva de Phillips.",
+   "kind": "coef",
+   "eq": "11, 26",
+   "group": "supply",
+   "range": [
+    0.05,
+    30,
+    0.05
+   ]
+  },
+  "theta": {
+   "latex": "\\theta",
+   "label": "Traspaso cambiario",
+   "desc": "Fracción de las presiones financieras externas que pasa a la inflación.",
+   "kind": "coef",
+   "eq": "26",
+   "group": "supply",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "spread_0": {
+   "latex": "sp_0",
+   "label": "Spread de crédito de base",
+   "desc": "Diferencial base entre tasa de crédito y tasa de política.",
+   "kind": "rate",
+   "eq": "hoja ampliada",
+   "group": "credit",
+   "range": [
+    0,
+    0.1,
+    0.0005
+   ]
+  },
+  "spread_gap": {
+   "latex": "sp_{gap}",
+   "label": "Spread frente al gap",
+   "desc": "Respuesta del spread al gap de producto.",
+   "kind": "coef",
+   "eq": "hoja ampliada",
+   "group": "credit",
+   "range": [
+    -1,
+    1,
+    0.01
+   ]
+  },
+  "spread_policy": {
+   "latex": "sp_{r}",
+   "label": "Spread frente a la tasa de política",
+   "desc": "Respuesta del spread a la desviación de la tasa de política.",
+   "kind": "coef",
+   "eq": "hoja ampliada",
+   "group": "credit",
+   "range": [
+    -1,
+    1,
+    0.01
+   ]
+  },
+  "rho_smooth": {
+   "latex": "\\rho_i",
+   "label": "Suavizado de tasas",
+   "desc": "Peso de la tasa del periodo anterior en la regla de Taylor (0 = sin suavizado).",
+   "kind": "coef",
+   "eq": "A4",
+   "group": "dynamic",
+   "range": [
+    0,
+    0.99,
+    0.01
+   ]
+  },
+  "spread_efp": {
+   "latex": "sp_{efp}",
+   "label": "Spread frente a efp",
+   "desc": "Fracción de las presiones financieras externas que se traslada al spread de crédito interno (1 en la hoja ampliada, 0 en el paper).",
+   "kind": "coef",
+   "eq": "hoja ampliada, D-19",
+   "group": "credit",
+   "range": [
+    0,
+    2,
+    0.01
+   ]
+  }
+ },
+ "shocks": {
+  "gp": {
+   "latex": "gp_t",
+   "label": "Gasto público",
+   "desc": "Shock de gasto público (% de Y^P).",
+   "kind": "share",
+   "eq": "8"
+  },
+  "tp": {
+   "latex": "tp_t",
+   "label": "Medidas tributarias",
+   "desc": "Impuesto puntual (% de Y^P).",
+   "kind": "share",
+   "eq": "8"
+  },
+  "ss": {
+   "latex": "ss_t",
+   "label": "Shock de oferta",
+   "desc": "Perturbación de oferta (% de Y^P; >0 = reducción de costes).",
+   "kind": "share",
+   "eq": "11"
+  },
+  "pie_gap": {
+   "latex": "\\pi^e-\\pi^*",
+   "label": "Expectativas de inflación",
+   "desc": "Desviación de las expectativas respecto a la meta.",
+   "kind": "rate",
+   "eq": "13"
+  },
+  "r_disc": {
+   "latex": "r_t^{DISC}",
+   "label": "Política monetaria discrecional",
+   "desc": "Desviación respecto a la regla de Taylor.",
+   "kind": "rate",
+   "eq": "10"
+  },
+  "r_ext_dev": {
+   "latex": "r_t^{EXT}-\\bar{r}^{EXT}",
+   "label": "Tasa externa",
+   "desc": "Desviación de la tasa real externa.",
+   "kind": "rate",
+   "eq": "p. 19"
+  },
+  "rp_dev": {
+   "latex": "rp_t-\\overline{rp}",
+   "label": "Prima de riesgo",
+   "desc": "Desviación de la prima de riesgo.",
+   "kind": "rate",
+   "eq": "p. 19"
+  },
+  "efp": {
+   "latex": "efp_t",
+   "label": "Presiones financieras externas",
+   "desc": "efp = (r^{EXT}−r̄^{EXT}) + (rp−\\overline{rp}).",
+   "kind": "rate",
+   "eq": "p. 19"
+  },
+  "px_dev": {
+   "latex": "\\ln P^X_t",
+   "label": "Precio de exportación",
+   "desc": "Desviación logarítmica del precio de exportación.",
+   "kind": "rate",
+   "eq": "22"
+  },
+  "pim_dev": {
+   "latex": "\\ln P^{IM}_t",
+   "label": "Precio de importación",
+   "desc": "Desviación logarítmica del precio de importación.",
+   "kind": "rate",
+   "eq": "23"
+  },
+  "ln_tt": {
+   "latex": "\\ln(TT_t)",
+   "label": "Términos de intercambio",
+   "desc": "ln TT = ln P^X − ln P^{IM}.",
+   "kind": "rate",
+   "eq": "22–23"
+  },
+  "pi_ext_gap": {
+   "latex": "\\pi^{EXT}-\\bar{\\pi}^{EXT}",
+   "label": "Inflación externa",
+   "desc": "Desviación de la inflación externa (modo tipo fijo).",
+   "kind": "rate",
+   "eq": "hoja tipo fijo"
+  },
+  "dd_c": {
+   "latex": "d_C",
+   "label": "Shock de consumo",
+   "desc": "Shock autónomo de consumo (% de Y^P; modelo ampliado).",
+   "kind": "share",
+   "eq": "hoja ampliada"
+  },
+  "dd_i": {
+   "latex": "d_I",
+   "label": "Shock de inversión",
+   "desc": "Shock autónomo de inversión (% de Y^P; modelo ampliado).",
+   "kind": "share",
+   "eq": "hoja ampliada"
+  },
+  "ka": {
+   "latex": "ka",
+   "label": "Flujos de la cuenta financiera",
+   "desc": "Entrada (+) o salida (−) autónoma de capitales, % de Y^P. Se absorbe con el tipo de cambio: equivale a un efp de −ka/(∂nx/∂efp) y reduce NX en ka (hoja ampliada W22/J125/J127; D-30). Solo con tipo de cambio flexible.",
+   "kind": "share",
+   "eq": "hoja ampliada J125",
+   "range": [
+    -0.05,
+    0.05,
+    0.001
+   ]
+  },
+  "fx_res": {
+   "latex": "\\Delta R",
+   "label": "Intervención cambiaria (Δ reservas)",
+   "desc": "Variación de reservas por compra (+) o venta (−) de divisas del banco central, % del PIB anterior en USD. Solo afecta a las cuentas satélite (balanza de pagos, reservas, base monetaria); no al equilibrio (D-30).",
+   "kind": "share",
+   "eq": "hoja ampliada L55",
+   "range": [
+    -0.02,
+    0.02,
+    0.0005
+   ]
+  }
+ },
+ "endogenous": {
+  "gap": {
+   "latex": "gap_t",
+   "label": "Brecha de producto",
+   "kind": "share",
+   "eq": "14, 29"
+  },
+  "pi": {
+   "latex": "\\pi_t",
+   "label": "Inflación",
+   "kind": "rate",
+   "eq": "11, 26"
+  },
+  "r": {
+   "latex": "r_t",
+   "label": "Tasa real",
+   "kind": "rate",
+   "eq": "13, 27"
+  },
+  "i": {
+   "latex": "i_t",
+   "label": "Tasa nominal",
+   "kind": "rate",
+   "eq": "p. 12"
+  },
+  "q": {
+   "latex": "q_t",
+   "label": "Tipo de cambio real",
+   "kind": "rate",
+   "eq": "p. 19"
+  },
+  "rpx": {
+   "latex": "rpx_t",
+   "label": "Precio relativo de exportaciones",
+   "kind": "rate",
+   "eq": "22'"
+  },
+  "rpim": {
+   "latex": "rpim_t",
+   "label": "Precio relativo de importaciones",
+   "kind": "rate",
+   "eq": "23'"
+  },
+  "nx_ratio": {
+   "latex": "nx_t",
+   "label": "Exportaciones netas / Y^P",
+   "kind": "share",
+   "eq": "30"
+  },
+  "Y": {
+   "latex": "Y_t",
+   "label": "PIB",
+   "kind": "level",
+   "eq": "15"
+  },
+  "C": {
+   "latex": "C_t",
+   "label": "Consumo",
+   "kind": "level",
+   "eq": "6b"
+  },
+  "I": {
+   "latex": "I_t",
+   "label": "Inversión",
+   "kind": "level",
+   "eq": "7"
+  },
+  "G": {
+   "latex": "G_t",
+   "label": "Gasto público",
+   "kind": "level",
+   "eq": "3"
+  },
+  "X": {
+   "latex": "X_t",
+   "label": "Exportaciones",
+   "kind": "level",
+   "eq": "16'"
+  },
+  "IM": {
+   "latex": "IM_t",
+   "label": "Importaciones",
+   "kind": "level",
+   "eq": "18'"
+  }
+ },
+ "accounts_groups": {
+  "fx": "Precios externos y tipo de cambio",
+  "fiscal": "Fiscal (saldos iniciales)",
+  "cb": "Banco central y dinero",
+  "ext": "Sector externo (saldos iniciales)",
+  "risk": "Riesgo (VaR)"
+ },
+ "accounts": {
+  "S_prev": {
+   "latex": "S_{t-1}",
+   "label": "Tipo de cambio nominal anterior",
+   "desc": "Moneda nacional por USD del periodo anterior (hoja C61). Solo escala los niveles en USD.",
+   "group": "fx",
+   "kind": "level",
+   "range": [
+    0.1,
+    30,
+    0.01
+   ]
+  },
+  "pi_ext_base": {
+   "latex": "\\pi^{EXT}",
+   "label": "Inflación externa de referencia",
+   "desc": "Inflación externa en ausencia de shocks de precios (C54).",
+   "group": "fx",
+   "kind": "rate",
+   "range": [
+    0,
+    0.1,
+    0.001
+   ]
+  },
+  "r_ext_bar": {
+   "latex": "\\bar r^{EXT}",
+   "label": "Tasa real externa de referencia",
+   "desc": "r̄ = r̄^EXT + prima de riesgo (C35).",
+   "group": "fx",
+   "kind": "rate",
+   "range": [
+    -0.02,
+    0.08,
+    0.0005
+   ]
+  },
+  "usd_rate_fix": {
+   "latex": "\\text{aj}_{USD}",
+   "label": "Ajuste de la tasa en USD",
+   "desc": "1: la tasa de la deuda en USD no recoge la inflación externa causada por los TT (V159, W155).",
+   "group": "fx",
+   "kind": "coef",
+   "range": [
+    0,
+    1,
+    1
+   ]
+  },
+  "gov_debt_prev": {
+   "latex": "D^G_{t-1}",
+   "label": "Deuda pública inicial",
+   "desc": "% de Y^P (FCB H15).",
+   "group": "fiscal",
+   "kind": "share",
+   "range": [
+    0,
+    2,
+    0.01
+   ]
+  },
+  "fin_dom_share": {
+   "latex": "s_{dom}",
+   "label": "Financiamiento interno",
+   "desc": "Proporción del déficit financiada internamente (J45).",
+   "group": "fiscal",
+   "kind": "share",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "fin_cb_share": {
+   "latex": "s_{BC}",
+   "label": "… del banco central",
+   "desc": "Proporción del financiamiento interno que aporta el banco central (J46).",
+   "group": "fiscal",
+   "kind": "share",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "base_currency": {
+   "latex": "CU_{t-1}",
+   "label": "Efectivo",
+   "desc": "Efectivo de referencia, % de Y^P (H83).",
+   "group": "cb",
+   "kind": "share",
+   "range": [
+    0,
+    0.3,
+    0.001
+   ]
+  },
+  "base_deposits": {
+   "latex": "DEP_{t-1}",
+   "label": "Depósitos en el BC",
+   "desc": "Depósitos y otros, % de Y^P (H86).",
+   "group": "cb",
+   "kind": "share",
+   "range": [
+    0,
+    0.3,
+    0.001
+   ]
+  },
+  "base_other": {
+   "latex": "OL_{t-1}",
+   "label": "Otros pasivos",
+   "desc": "Otros pasivos y patrimonio, % de Y^P (J61).",
+   "group": "cb",
+   "kind": "share",
+   "range": [
+    0,
+    0.05,
+    0.0001
+   ]
+  },
+  "md_gap": {
+   "latex": "\\mu_{gap}",
+   "label": "Demanda de dinero: gap",
+   "desc": "Semielasticidad de la base al gap (H89).",
+   "group": "cb",
+   "kind": "coef",
+   "range": [
+    0,
+    5,
+    0.1
+   ]
+  },
+  "md_pi": {
+   "latex": "\\mu_{\\pi}",
+   "label": "Demanda de dinero: inflación",
+   "desc": "Semielasticidad a la inflación (H91).",
+   "group": "cb",
+   "kind": "coef",
+   "range": [
+    0,
+    3,
+    0.1
+   ]
+  },
+  "md_i": {
+   "latex": "\\mu_{i}",
+   "label": "Demanda de dinero: tasa",
+   "desc": "Semielasticidad a la tasa nominal (H93).",
+   "group": "cb",
+   "kind": "coef",
+   "range": [
+    -5,
+    0,
+    0.1
+   ]
+  },
+  "m2_mult": {
+   "latex": "m",
+   "label": "Multiplicador M2",
+   "desc": "M2 / base monetaria (J76).",
+   "group": "cb",
+   "kind": "coef",
+   "range": [
+    1,
+    15,
+    0.1
+   ]
+  },
+  "nir_prev": {
+   "latex": "RIN_{t-1}",
+   "label": "Reservas internacionales netas",
+   "desc": "Iniciales, en moneda nacional, % de Y^P (H146).",
+   "group": "cb",
+   "kind": "share",
+   "range": [
+    0,
+    0.5,
+    0.001
+   ]
+  },
+  "cb_gov_prev": {
+   "latex": "CG_{t-1}",
+   "label": "Crédito del BC al gobierno",
+   "desc": "Inicial, % de Y^P (H148).",
+   "group": "cb",
+   "kind": "share",
+   "range": [
+    0,
+    0.3,
+    0.0005
+   ]
+  },
+  "ext_debt_prev": {
+   "latex": "D^*_{t-1}",
+   "label": "Deuda externa inicial",
+   "desc": "% del PIB anterior en USD (ESD H68).",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    0,
+    2,
+    0.01
+   ]
+  },
+  "transfers": {
+   "latex": "TR",
+   "label": "Transferencias corrientes",
+   "desc": "% del PIB anterior en USD (J35).",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    -0.05,
+    0.2,
+    0.001
+   ]
+  },
+  "fdi": {
+   "latex": "IED",
+   "label": "Inversión extranjera directa",
+   "desc": "% del PIB anterior en USD (J43).",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    -0.05,
+    0.1,
+    0.0005
+   ]
+  },
+  "equity": {
+   "latex": "CART",
+   "label": "Inversión de cartera (acciones)",
+   "desc": "% del PIB anterior en USD (J44).",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    -0.05,
+    0.1,
+    0.0005
+   ]
+  },
+  "niip_prev": {
+   "latex": "PII_{t-1}",
+   "label": "Posición de inversión internacional",
+   "desc": "% del PIB anterior en USD (H80).",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    -3,
+    1,
+    0.01
+   ]
+  },
+  "growth_lr": {
+   "latex": "g",
+   "label": "Crecimiento de largo plazo",
+   "desc": "Para el saldo primario que estabiliza la deuda (J76).",
+   "group": "ext",
+   "kind": "rate",
+   "range": [
+    -0.02,
+    0.1,
+    0.001
+   ]
+  },
+  "amort_share": {
+   "latex": "a",
+   "label": "Amortización / deuda externa",
+   "desc": "J89.",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    0,
+    0.5,
+    0.01
+   ]
+  },
+  "st_debt_share": {
+   "latex": "s_{CP}",
+   "label": "Deuda a corto plazo inicial / deuda",
+   "desc": "H92.",
+   "group": "ext",
+   "kind": "share",
+   "range": [
+    0,
+    1,
+    0.01
+   ]
+  },
+  "var_sd_efp": {
+   "latex": "\\sigma_{efp}",
+   "label": "Desv. típica de efp",
+   "desc": "Streamlined N83.",
+   "group": "risk",
+   "kind": "rate",
+   "range": [
+    0.001,
+    0.2,
+    0.001
+   ]
+  },
+  "var_sd_tt": {
+   "latex": "\\sigma_{TT}",
+   "label": "Desv. típica de ln TT",
+   "desc": "N100.",
+   "group": "risk",
+   "kind": "rate",
+   "range": [
+    0.001,
+    0.3,
+    0.001
+   ]
+  },
+  "var_mean_tt": {
+   "latex": "\\mu_{TT}",
+   "label": "Media de ln TT",
+   "desc": "N99.",
+   "group": "risk",
+   "kind": "rate",
+   "range": [
+    -0.1,
+    0.1,
+    0.001
+   ]
+  },
+  "var_corr": {
+   "latex": "\\rho_{efp,TT}",
+   "label": "Correlación efp–TT (escenarios)",
+   "desc": "N84; con TT < 0 desplaza la media de efp.",
+   "group": "risk",
+   "kind": "coef",
+   "range": [
+    -1,
+    1,
+    0.05
+   ]
+  },
+  "var_corr_b": {
+   "latex": "\\rho_{b}",
+   "label": "Correlación, caso (b)",
+   "desc": "«Doble golpe», P135.",
+   "group": "risk",
+   "kind": "coef",
+   "range": [
+    -1,
+    1,
+    0.05
+   ]
+  },
+  "var_corr_c": {
+   "latex": "\\rho_{c}",
+   "label": "Correlación, caso (c)",
+   "desc": "«Doble golpe», R135.",
+   "group": "risk",
+   "kind": "coef",
+   "range": [
+    -1,
+    1,
+    0.05
+   ]
+  }
+ }
+}

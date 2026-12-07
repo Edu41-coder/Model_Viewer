@@ -1,0 +1,208 @@
+# Manual de test: recorrido por la aplicación
+
+Este recorrido comprueba, a mano y en unos 45 minutos, que cada parte de la aplicación funciona y da los valores del paper y de las hojas de Excel.
+- **Casillas.** Marca cada una al comprobarla. Las marcas se guardan en este navegador; «Desmarcar todo» las borra.
+- **Formato de los valores esperados.** Se muestran como en la interfaz: unidades globales por defecto (%, % de Y^P, índice base 100), con coma decimal.
+- **Tolerancias.** Las cifras de las hojas de Excel deben coincidir exactamente en los decimales mostrados. Las de la economía abierta, dentro del redondeo de las figuras del paper.
+
+Para empezar desde cero, pulsa **«Restablecer»** en la barra superior antes de cada bloque. Si se indica un preset, elígelo en «Preset» y confirma.
+
+---
+
+## T0. Arranque
+
+- [ ] La aplicación abre en `http://localhost/Model_Viewer/web/` sin mensajes de error.
+- [ ] La barra superior muestra Sección, Paneles (1–4), Preset, Unidades y los botones de informe, exportación y ayuda.
+- [ ] La barra lateral muestra «Escenarios y shocks» y los grupos de parámetros.
+- [ ] Opcional: abre la consola del navegador (F12). No debe haber errores en rojo durante todo el recorrido.
+
+---
+
+## T1. Economía cerrada: Fig. 1–2 (valores exactos del Excel)
+
+Preset **Paper — economía cerrada**; sección **Cerrada**; gráfico **Tabla de resultados**. Los escenarios Alt. 1 (alt(i), gp = 1 %) y Alt. 2 (alt(ii), además r^DISC = −1 %) se cargan con el preset.
+
+| Variable | Base | Alt. 1 | Alt. 2 |
+|---|---|---|---|
+| Brecha de producto | 0,00 % | 0,68 % | 1,09 % |
+| Inflación π | 3,00 % | 3,97 % | 4,55 % |
+| Tasa real r | 2,00 % | 2,82 % | 2,32 % |
+| Y (nivel) | 16,79 | 16,90 | 16,97 |
+
+- [ ] La tabla muestra esos valores. El paper redondea así: gap 0,7 y 1,1; π 4,0 y 4,6; r 2,8 y 2,3; PIB 16,90.
+- [ ] **IS / RR (Fig. 2):** en Alt. 1 la IS se desplaza a la derecha; en Alt. 2, además, la RR baja. Los equilibrios son puntos sobre las curvas.
+- [ ] **Gap por shock (Fig. 1):** en Alt. 1 aparece solo la barra fiscal; en Alt. 2, la fiscal y la monetaria. El rombo negro es la suma.
+- [ ] Al abrir **«Explicación»** se ven las ecuaciones con KaTeX (no texto con `$`) y su número del paper.
+
+---
+
+## T2. Economía abierta, tipo flexible: Fig. 4–6
+
+Preset **Paper — economía abierta**; sección **Abierta**; régimen **Flexible**; **Tabla de resultados**. Alt. 1 es ln TT = −4 % y Alt. 2 añade efp = 4 %.
+
+| Variable | Base | Alt. 1 | Alt. 2 |
+|---|---|---|---|
+| Brecha de producto | 0,00 % | −0,55 % | −1,52 % |
+| Inflación π | 3,00 % | 2,22 % | 1,22 % |
+| Tasa real r | 2,00 % | 1,33 % | 4,35 % |
+| Tipo de cambio real q (índice) | 100,0 | 100,7 | 101,7 |
+| X (nivel) | 1,45 | 1,21 | 1,29 |
+| IM (nivel) | 1,12 | 1,04 | 0,91 |
+
+- [ ] La tabla coincide con la de arriba. El paper da gap −0,55 y −1,5; π 2,2 y 1,2; r 1,3 y 4,3; q 0,7 y 1,7; X 1,21; IM 1,04.
+- [ ] Junto al corto plazo aparece el distintivo **«reconstruido»** (por ejemplo, en η_x): estos parámetros no figuran en ningún Excel.
+- [ ] **Gap por shock (Fig. 4):** en Alt. 2 el efp se reparte en dos barras, «vía tasa de interés» y «vía tipo de cambio».
+- [ ] **Gap por demanda (Fig. 6):** las barras C, I, G, X y −IM suman el gap (rombo negro).
+- [ ] **NX frente a q (Fig. 5):** las rectas tienen pendiente positiva (Marshall-Lerner estrecha) y cada equilibrio está sobre su recta.
+- [ ] **Marshall-Lerner ampliada (Fig. 7)** y **Mapa de regiones EML** se dibujan. El punto de la calibración actual está marcado en el mapa.
+
+---
+
+## T3. Economía abierta, tipo fijo (hoja *Main Dashboard*, exacta)
+
+Preset **Tipo de cambio fijo**; sección **Abierta**; régimen **Fijo**; **Tabla de resultados**.
+
+| Variable | Base | Alt. 1 (gp = 1 %) | Alt. 2 (+ efp = 1,2 %) |
+|---|---|---|---|
+| Brecha de producto | 0,00 % | 0,86 % | 0,24 % |
+| Inflación π | 3,00 % | 3,04 % | 3,01 % |
+| Tasa real r | 2,00 % | 1,96 % | 3,19 % |
+| Y (nivel) | 18,33 | 18,49 | 18,38 |
+
+- [ ] Coincide. En la hoja: gap 0,858 / 0,240; π 3,043 / 3,012; r 1,957 / 3,188; PIB 18,492 / 18,378.
+- [ ] Al cambiar el régimen del panel a **Flexible** con los mismos escenarios, los resultados cambian: es la comparación de regímenes.
+
+---
+
+## T4. Deslizadores, escenarios y avisos
+
+Preset **Paper — economía abierta**; gráfico **IS / RR**.
+
+- [ ] Al mover el deslizador **β_π** (política monetaria), las curvas se redibujan con fluidez mientras se arrastra.
+- [ ] La fila modificada se resalta y **↺** devuelve el valor del preset (1,5).
+- [ ] Al escribir un valor en el campo numérico (por ejemplo, 2) y pulsar Intro, el deslizador salta a ese valor.
+- [ ] Selecciona la pestaña **Alt. 3** y actívala con su casilla. Pon **gp = 1 %**: aparece una cuarta curva, verde y con raya-punto.
+- [ ] «Quitar todos los shocks de este escenario» deja Alt. 3 igual que la Base.
+- [ ] Pon **η_x = 0** y **η_im = 0** (sector externo). El distintivo del panel muestra avisos y **«Panel de restricciones»** los explica. El cálculo no se bloquea. Restablece después.
+
+---
+
+## T5. Estado estacionario (Parte V)
+
+Preset **Paper — economía abierta**; sección **Est. estacionario**.
+
+- [ ] La tabla de **ratios de largo plazo** da Y^SS ≈ 18,334, K/Y ≈ 3,643, x ≈ 0,0791 y ψ ≈ 0,1821.
+- [ ] **Variable frente a parámetro:** elige Y^SS frente a A_N. La curva es creciente y el punto actual corresponde a 18,334.
+- [ ] Con el preset **Paper — economía cerrada:** K^SS ≈ 61,153 e Y^SS ≈ 16,787.
+
+---
+
+## T6. Dinámica (Apéndice)
+
+Preset **Paper — economía abierta**; sección **Dinámica**; gráfico **Trayectorias tras un shock** (perfil por defecto: ln TT −4 %, AR(1), persistencia 0,6).
+
+- [ ] Las trayectorias de gap, π, r y q vuelven a cero a medida que el shock se disipa.
+- [ ] En el grupo «Dinámica», pon **ρ = 0,5**: aparece un aviso informativo de **dinámica oscilante** (λ ≈ −0,53).
+- [ ] Con **ρ = 0,7** el aviso pasa a **dinámica explosiva** (λ ≈ −4,3): la trayectoria diverge (D-20). Restablece después.
+- [ ] Con el preset **Macronia** y ρ = 0,7 no hay aviso: η = 5 estabiliza la dinámica.
+- [ ] **Efecto de ρ y φ_Icyc** dibuja las curvas de sensibilidad.
+
+---
+
+## T7. Macronia: modelo ampliado y cuentas satélite
+
+Preset **Macronia**; sección **Abierta**; régimen **Flexible**.
+
+- [ ] **Tabla de resultados:** en la Base, π = 4,50 %, r = 2,00 %, Y = 1 240,00 (columna W de la hoja).
+- [ ] **Deuda externa y reservas** (Base): tipo de cambio nominal S = 3,1040 y deuda externa / PIB = 30,6 %.
+- [ ] **Cuentas fiscales y banco central** (Base): ingresos 18,00 % y deuda pública 53,9 % del PIB.
+- [ ] **Riesgo externo: valor en riesgo:** barras del VaR 1 %:
+  - efp ≈ −4,65 %;
+  - ln TT ≈ −4,48 %;
+  - doble golpe con ρ = −0,2 ≈ −6,34 %;
+  - doble golpe con ρ = −0,4 ≈ −8,20 %.
+- [ ] Activa **Alt. 1** (casilla de su pestaña; el preset Macronia solo trae la Base) y pon **Flujos de la cuenta financiera ka = 1 %**. En la tabla de resultados, NX / Y^P pasa de −1,45 % a **−2,45 %**: cae exactamente en ka. La moneda se aprecia ligeramente: con «Tipo de cambio real: % de desviación», q = −0,04 %.
+- [ ] En ese mismo escenario, la **Balanza de pagos** muestra una **Δ reservas** nula: el tipo es flexible.
+- [ ] Pon **Intervención cambiaria = −0,5 %** en Alt. 1. La barra Δ reservas es negativa, y en «Fiscal y banco central» la fila **Esterilización** es positiva.
+- [ ] Cambia el régimen del panel a **Fijo**: los gráficos de cuentas muestran el mensaje «se calculan con tipo de cambio flexible».
+- [ ] Sección **Cerrada** con Macronia: aviso informativo de que las extensiones del modelo ampliado se toman como 0.
+- [ ] Abre el grupo **«Cuentas satélite y riesgo (hoja Macronia)»** de la barra lateral. Al subir **σ_efp** de 3,5 % a 7 %, la barra efp del VaR se duplica.
+
+---
+
+## T8. PIB potencial de Bolivia (sección 5; requiere Python)
+
+Preset **Bolivia 2025**; sección **PIB potencial**.
+
+- [ ] **Vía C** con datos `bolivia/bolivia_anual` y el inicio vacío (se usa el sugerido, 1990). Pulsa «Calcular» (el Kalman tarda unos segundos). En 2025, el potencial de cada método es:
+  - filtro HP ≈ 341 200;
+  - función de producción ≈ 333 900;
+  - Kalman ≈ 337 700.
+
+  La mediana de los tres, 337 669, es la Y^P del preset.
+- [ ] Las franjas de **ruptura estructural** (2012 y 2026) aparecen en «PIB observado y potencial», con su aviso.
+- [ ] **Sensibilidad a λ (HP)** dibuja varias curvas de gap.
+- [ ] Elige un conjunto **sintético** (`samples/synthetic_bolivia_like`): aparece la franja roja «DATOS SINTÉTICOS — no son datos reales de Bolivia».
+- [ ] **Vía B** (año 2024): se ven tres barras de gap (Phillips, Taylor e IS) y el Y^P implícito de cada una.
+- [ ] **Vía A** con el preset **Paper — economía abierta**: Y^P = 18,334.
+- [ ] Pulsa **«Usar»** en la fila de un método (gráfico «C · Tabla y «Usar este Y^P»»; por ejemplo, HP). En la tabla de resultados de la sección Abierta cambian los niveles (Y, C…) y no los porcentajes. Luego restablece.
+
+---
+
+## T9. Multipantalla y unidades
+
+- [ ] Con **Paneles: 4**, cada panel elige su sección y gráfico. Por ejemplo: IS/RR abierta, Phillips cerrada, Dinámica y Balanza de pagos.
+- [ ] Con 3–4 paneles, los controles se pliegan tras **«⚙ Controles»** y la cabecera usa nombres cortos.
+- [ ] Al mover un deslizador se actualizan **los cuatro paneles** a la vez.
+- [ ] Unidades globales **Tasas: puntos básicos**: π de la Base se muestra como 300 pb.
+- [ ] **Flujos: unidades monetarias**, con la etiqueta «millones de Bs de 2017» y el preset Bolivia: las contribuciones al gap aparecen en millones de Bs.
+- [ ] **Tipo de cambio real: % de desviación**: en el paper abierto, q de Alt. 1 se muestra como 0,67 %.
+- [ ] Las **«Unidades»** de un panel anulan las globales solo en ese panel.
+
+---
+
+## T10. Persistencia, importar y exportar escenarios
+
+- [ ] Cambia un parámetro y recarga la página (F5): el estado se conserva (preset, paneles, escenarios, unidades).
+- [ ] **«Exportar escenarios»** descarga un JSON. Pulsa «Restablecer» y luego **«Importar»** con ese fichero: vuelve el estado anterior.
+- [ ] Importar un fichero que no sea JSON muestra un mensaje de error y no rompe la aplicación.
+
+---
+
+## T11. Exportaciones (requieren Python para Excel y PDF)
+
+Preset **Paper — economía abierta**, 2 paneles: IS/RR y Tabla de resultados.
+
+- [ ] **Exportar → Datos CSV (Excel en español):** el fichero se abre en Excel con columnas separadas y coma decimal; las líneas «#» describen el gráfico.
+- [ ] **Exportar → Datos Excel (.xlsx):** hojas «Información», «Parámetros», «Escenarios», «Resultados flexible» y la del panel. La hoja «Información» indica la **paridad** navegador–Python.
+- [ ] **Imagen PNG** y **PDF del gráfico** se descargan y se ven bien.
+- [ ] **«Informe PDF / Excel…» → Generar informe PDF:** portada, parámetros, escenarios, resultados, gráficos de los paneles y explicaciones con las fórmulas legibles.
+
+---
+
+## T12. Explicaciones, notas y ayuda
+
+- [ ] Abre la explicación de 3 gráficos de secciones distintas: las fórmulas se ven bien y citan el número de ecuación.
+- [ ] **«Notas sobre el paper»** abre las erratas, de la 1 a la 12 (cuentas satélite).
+- [ ] **«Manual»** abre el manual de usuario.
+
+---
+
+## T13. Pruebas automáticas (opcional, en la terminal)
+
+Desde la carpeta del proyecto:
+
+| Prueba | Comando o página | Resultado esperado |
+|---|---|---|
+| Motor Python | `.venv/bin/python -m pytest -q` | todos «passed» |
+| Paridad JS ↔ Python | `web/tests/parity.html` | «PARIDAD OK» |
+| Catálogo de gráficos | `web/tests/ui_catalog.html` | «CATALOGO OK» |
+| Exportaciones | `web/tests/export_test.html` | «EXPORT OK» |
+| Rendimiento | `web/tests/perf.html` (en un navegador normal; tarda unos minutos) | «RENDIMIENTO OK»: cálculo < 16 ms por panel |
+| Calibraciones | `.venv/bin/python -m engine.tools.extract_calibration --check` | «Calibraciones al día.» |
+
+Las páginas de `web/tests/` se abren en el navegador con XAMPP en marcha. Tardan entre unos segundos y un par de minutos.
+
+---
+
+**Si algo no coincide,** anota el bloque y la casilla (por ejemplo, «T7, ka = 1 %»), el preset y una captura. Exportar los escenarios en JSON permite reproducir el caso exacto.

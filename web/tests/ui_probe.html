@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Sonda de la interfaz</title>
+<style>body{margin:0}pre{margin:0;font-size:11px;height:20px;overflow:hidden}</style></head>
+<body><pre id="out">esperando…</pre>
+<iframe id="f" style="width:1600px;height:960px;border:0"></iframe>
+<script>
+// Solo para pruebas: carga la interfaz (opcionalmente con un caso de ui_smoke.html), pulsa los
+// botones cuyo texto coincide con ?click= y mide desbordamientos y errores.
+const q = new URLSearchParams(location.search);
+const f = document.getElementById("f");
+const errors = [];
+f.src = q.get("case") ? `ui_smoke.html?case=${q.get("case")}` : "../";
+f.addEventListener("load", () => {
+  f.contentWindow.addEventListener("error", (e) => errors.push(e.message));
+  f.contentWindow.addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
+});
+setTimeout(() => {
+  const label = q.get("click");
+  if (q.get("explain")) f.contentDocument.querySelectorAll("details.explain > summary").forEach((x) => x.click());
+  if (label) [...f.contentDocument.querySelectorAll("button")].filter((b) => b.textContent.trim() === label).forEach((b) => b.click());
+}, 5000);
+setTimeout(() => {
+  const w = f.contentWindow, d = w.document;
+  const r = { scroll: [d.documentElement.scrollWidth, d.documentElement.scrollHeight], errors,
+    notices: [...d.querySelectorAll(".notice")].map((n) => n.textContent.trim().replace(/\s+/g, " ").slice(0, 90)).slice(0, 12),
+    plots: d.querySelectorAll(".js-plotly-plot").length };
+  document.getElementById("out").textContent = "SONDA " + JSON.stringify(r);
+}, Number(q.get("wait") || 20000));
+</script></body></html>

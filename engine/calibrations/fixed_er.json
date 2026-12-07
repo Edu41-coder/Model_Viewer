@@ -1,0 +1,273 @@
+{
+  "id": "fixed_er",
+  "label": "Tipo de cambio fijo (hoja de Tanner)",
+  "mode": "fixed",
+  "notes": "Variante de tipo de cambio fijo. Los componentes de shock de oferta e inflación externa de la hoja violan la identidad Y=C+I+G+NX: se usa la forma derivada (docs/decisions.md D-06). Las referencias solo usan shocks coherentes.",
+  "params": {
+    "A_N": {
+      "value": 0.15565304681566627,
+      "status": "coherent",
+      "source": "D-17: calibración coherente con la igualación salarial (ec. 47) que conserva Y^P, x, ψ y K/Y de la hoja"
+    },
+    "A_X": {
+      "value": 0.07453377013225317,
+      "status": "coherent",
+      "source": "D-17: calibración coherente con la igualación salarial (ec. 47) que conserva Y^P, x, ψ y K/Y de la hoja"
+    },
+    "tau": {
+      "value": 0.15,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C6"
+    },
+    "L": {
+      "value": 145.0,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C7"
+    },
+    "L_N": {
+      "value": 133.52999247481875,
+      "status": "coherent",
+      "source": "D-17: calibración coherente con la igualación salarial (ec. 47) que conserva Y^P, x, ψ y K/Y de la hoja"
+    },
+    "delta": {
+      "value": 0.05,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C10"
+    },
+    "alpha": {
+      "value": 0.3,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C11"
+    },
+    "K_SS": {
+      "value": 66.78914560036893,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C12"
+    },
+    "Y_P": {
+      "value": 18.33427526284637,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C13"
+    },
+    "c_lr": {
+      "value": 0.65,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C17"
+    },
+    "psi": {
+      "value": 0.1821428571428572,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C18"
+    },
+    "gamma": {
+      "value": 0.15,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C19"
+    },
+    "nx": {
+      "value": 0.017857142857142794,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C20"
+    },
+    "x": {
+      "value": 0.07910350017366374,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C21"
+    },
+    "im": {
+      "value": 0.06124635731652095,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C22"
+    },
+    "r_bar": {
+      "value": 0.019999999999999997,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C34"
+    },
+    "r_ext_bar": {
+      "value": 0.005,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C35"
+    },
+    "rp_bar": {
+      "value": 0.015,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C36"
+    },
+    "P_X": {
+      "value": 1.0,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C39"
+    },
+    "pi_ext_bar": {
+      "value": 0.03,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C31"
+    },
+    "pi_star": {
+      "value": 0.03,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C31"
+    },
+    "sigma_cyc": {
+      "value": 0.7,
+      "status": "transformed",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!I8 (1 - celda)"
+    },
+    "phi_Ir": {
+      "value": -0.6,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!H14"
+    },
+    "eta_x": {
+      "value": 0.5,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!F26"
+    },
+    "nu": {
+      "value": 0.03,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!I26"
+    },
+    "im_cyc": {
+      "value": 0.4,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!F32"
+    },
+    "eta_im": {
+      "value": -0.5,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!I32"
+    },
+    "beta_pi": {
+      "value": 0.0,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!F59"
+    },
+    "beta_gap": {
+      "value": 0.0,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!H59"
+    },
+    "eta": {
+      "value": 20.0,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!F65"
+    },
+    "theta": {
+      "value": 0.0,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!I65"
+    },
+    "tau_cyc": {
+      "value": 0.15,
+      "status": "paper",
+      "source": "Mismo tau"
+    }
+  },
+  "reference": [
+    {
+      "id": "base",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!columna R",
+      "tolerance": 1e-09,
+      "shocks": {
+        "gp": 0,
+        "tp": 0,
+        "ss": 0,
+        "pi_ext_gap": 0,
+        "r_disc": 0,
+        "efp": 0,
+        "ln_tt": 0
+      },
+      "expected": {
+        "gap": 0,
+        "pi": 0.03,
+        "r": 0.019999999999999997,
+        "q": 0,
+        "rpx": 0,
+        "rpim": 0,
+        "Y": 18.33427526284637,
+        "C": 11.91727892085014,
+        "I": 3.3394572800184465,
+        "G": 2.750141289426955,
+        "X": 1.4503053464385667,
+        "IM": 1.1229075738877397
+      }
+    },
+    {
+      "id": "alt(i)",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!columna T",
+      "tolerance": 1e-09,
+      "shocks": {
+        "gp": 0.01,
+        "tp": 0,
+        "ss": 0,
+        "pi_ext_gap": 0,
+        "r_disc": 0,
+        "efp": 0,
+        "ln_tt": 0
+      },
+      "expected": {
+        "gap": 0.008583690987124462,
+        "pi": 0.03042918454935622,
+        "r": 0.019570815450643774,
+        "q": -0.00042918454935622283,
+        "rpx": -0.00042918454935622283,
+        "rpim": -0.00042918454935622283,
+        "Y": 18.49165101617552,
+        "C": 11.957409737949073,
+        "I": 3.344178552618321,
+        "G": 2.933484042055419,
+        "X": 1.4463709526053377,
+        "IM": 1.18979226905263
+      }
+    },
+    {
+      "id": "alt(ii)",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!columna V",
+      "tolerance": 1e-09,
+      "shocks": {
+        "gp": 0.01,
+        "tp": 0,
+        "ss": 0,
+        "pi_ext_gap": 0,
+        "r_disc": 0,
+        "efp": 0.012,
+        "ln_tt": 0
+      },
+      "expected": {
+        "gap": 0.002403433476394849,
+        "pi": 0.03012017167381974,
+        "r": 0.031879828326180255,
+        "q": -0.00012017167381974184,
+        "rpx": -0.00012017167381974184,
+        "rpim": -0.00012017167381974184,
+        "Y": 18.378340473778533,
+        "C": 11.928515549637842,
+        "I": 3.208772454453918,
+        "G": 2.933484042055419,
+        "X": 1.4492037161652624,
+        "IM": 1.141635288533909
+      }
+    }
+  ],
+  "sheet_long_run": {
+    "A_N": {
+      "value": 0.15,
+      "status": "excel",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C3"
+    },
+    "A_X": {
+      "value": 0.15,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C4"
+    },
+    "L_N": {
+      "value": 140.7766990291262,
+      "status": "excel_derived",
+      "source": "Tanner Small Model Fixed Exchange Rate.xlsx!Main Dashboard!C8"
+    }
+  },
+  "labor_mode": "wage_equalization",
+  "schema_version": 1
+}

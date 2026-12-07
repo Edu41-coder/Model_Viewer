@@ -1,0 +1,5 @@
+# Model_Viewer — raíz. Las carpetas internas tienen su propio "Require all denied".
+DirectoryIndex index.php
+<FilesMatch "^(CLAUDE\.md|pytest\.ini)$">
+    Require all denied
+</FilesMatch>

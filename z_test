@@ -1,0 +1,15 @@
+Quedan algunas cosas fuera de la hoja de ruta que ya estaban anotadas como pendientes o como limitaciones conocidas:
+
+Datos de Bolivia que faltan:
+
+los cuadros del PIB por actividad del INE hasta 2026T2;
+las series mensuales del BCB y del IPC.
+Habría que descargarlos y añadirlos con fetch_bolivia.py.
+
+Cuentas satélite de Bolivia: solo el tipo de cambio (12,5 Bs/USD) es de Bolivia. La deuda pública, la deuda externa, las reservas, la base monetaria, la IED y las transferencias usan los valores de Macronia, porque no había datos. Con datos del BCB y del Ministerio de Economía se podría calibrar el bloque igual que el resto del preset.
+
+Parámetros de Bolivia tomados del paper, porque no se pudieron estimar con los datos: η_im, θ, β y ν. Sobre todo η_im influye mucho en la condición de Marshall-Lerner ampliada y en el efecto de un flujo de capitales: con la calibración actual, una salida de capitales del 2 % del PIB exige un efp del 50 %.
+
+Corto plazo del preset del paper abierto (Fig. 4–6): sigue reconstruido por ajuste, con un error de hasta unos 0,05 puntos, porque no figura en ningún Excel.
+
+Rendimiento en tu navegador: el tiempo de dibujo de Plotly solo pude medirlo en el Chrome sin ventana de esta máquina, que no tiene GPU. Abrir web/tests/perf.html en tu navegador te dará la cifra real.

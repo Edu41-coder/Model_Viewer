@@ -1,0 +1,180 @@
+{
+ "date": "2026-12-06",
+ "files": [
+  {
+   "source": "worldbank",
+   "file": "worldbank/NY.GDP.MKTP.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NY.GDP.MKTP.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 13676,
+   "sha256": "7505c41fa6eed85c80f5d4537d802ba9631b4ce1c9bacbbe70b8eab16e5ce284"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.GDI.FTOT.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.GDI.FTOT.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 15354,
+   "sha256": "7c0e0a016762ef9090ff2c11f05e40bd59686e48ad154c96b52baa02a5e5fb48"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/FP.CPI.TOTL.ZG.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/FP.CPI.TOTL.ZG?format=json&per_page=200&date=1960:2026",
+   "bytes": 15074,
+   "sha256": "5dd9d4dbd79e4b1af601e31e644774e83f713656c96100d62919f85882dd18dd"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/FR.INR.DPST.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/FR.INR.DPST?format=json&per_page=200&date=1960:2026",
+   "bytes": 13708,
+   "sha256": "6a85a71f8ed68072ee27003bf531c1fd7646b4b229396a0d19ab2024b850681c"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/FR.INR.LEND.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/FR.INR.LEND?format=json&per_page=200&date=1960:2026",
+   "bytes": 13724,
+   "sha256": "d9da5bd06ebf8915f2df29e4adda61e9ba51f2ec81cbe6e98836d0246d3ccfe0"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/PA.NUS.FCRF.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/PA.NUS.FCRF?format=json&per_page=200&date=1960:2026",
+   "bytes": 15529,
+   "sha256": "d236d0024983f09cdcd4114c73298b901f80b27c50b96cee8c10f1099367b6fe"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/SL.TLF.TOTL.IN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/SL.TLF.TOTL.IN?format=json&per_page=200&date=1960:2026",
+   "bytes": 13136,
+   "sha256": "457439858ec7444ad5889c0a1ceba1b989757c267a2a04b4e175a2334c7d5ccc"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/SL.UEM.TOTL.ZS.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/SL.UEM.TOTL.ZS?format=json&per_page=200&date=1960:2026",
+   "bytes": 16293,
+   "sha256": "cc6a270488b93bc1313752a2405ee61fe62b4e69006e3ed13f3ca696aafd1898"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/TT.PRI.MRCH.XD.WD.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/TT.PRI.MRCH.XD.WD?format=json&per_page=200&date=1960:2026",
+   "bytes": 14948,
+   "sha256": "8a8df5b895a4c37c81c3d8a9ff313f9422c477260ad350f861c27c4be0165287"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.CON.PRVT.ZS.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.CON.PRVT.ZS?format=json&per_page=200&date=1960:2026",
+   "bytes": 16703,
+   "sha256": "1ce7b3c11d7c60b98d594b01c71a447e57ad7cd09d674e43621f627d9007a259"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.CON.GOVT.ZS.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.CON.GOVT.ZS?format=json&per_page=200&date=1960:2026",
+   "bytes": 16508,
+   "sha256": "78e932365049e416ce0e8bd053f0c7841fb0ff6407ce63593efaf378c16b018b"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.GDI.TOTL.ZS.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.GDI.TOTL.ZS?format=json&per_page=200&date=1960:2026",
+   "bytes": 14734,
+   "sha256": "e7a7e11c65455adcf34f7d1bc0b8f0ae2d47604722ee9f897194717e7db92aa7"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.EXP.GNFS.ZS.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.EXP.GNFS.ZS?format=json&per_page=200&date=1960:2026",
+   "bytes": 15252,
+   "sha256": "1c3c4d9288af8734b2f779d0ed3a4c42124684b9ae4385c857b6383b4a671252"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.IMP.GNFS.ZS.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.IMP.GNFS.ZS?format=json&per_page=200&date=1960:2026",
+   "bytes": 15250,
+   "sha256": "ac4dcb53deddfd685f8d9d97fd49b03c10bce976f2dc452c888194f9d546414f"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.CON.PRVT.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.CON.PRVT.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 16824,
+   "sha256": "eb85dbbb101931b4bd9d7576504bb679f306cbe3996d3535bc5afd147b44180b"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.CON.GOVT.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.CON.GOVT.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 16605,
+   "sha256": "e62760ffebab7ad72bd680bc28f61232a70847b6f32bb5a793b15a6802efea8e"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.GDI.TOTL.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.GDI.TOTL.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 14957,
+   "sha256": "878df28ff7d9886e86ff605caa089819adac0738580b9961384e38563a69951c"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.EXP.GNFS.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.EXP.GNFS.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 15351,
+   "sha256": "77d6ef56e3db8622d54376c688fbbee6188b4cca02b3a09c9ec5dcddd46dd06e"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/NE.IMP.GNFS.KN.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/NE.IMP.GNFS.KN?format=json&per_page=200&date=1960:2026",
+   "bytes": 15350,
+   "sha256": "af97874e659a646af5a2218b26f4d52d8c2ac48583a0133b6453c79b374ac9e4"
+  },
+  {
+   "source": "worldbank",
+   "file": "worldbank/PX.REX.REER.json",
+   "url": "https://api.worldbank.org/v2/country/BOL/indicator/PX.REX.REER?format=json&per_page=200&date=1960:2026",
+   "bytes": 15278,
+   "sha256": "1a7ddab2e6c901389c3ab387c9935286520b8ccd49059e9256f00f3576c98b01"
+  },
+  {
+   "source": "imf",
+   "file": "imf/NGDP_RPCH.json",
+   "url": "https://www.imf.org/external/datamapper/api/v1/NGDP_RPCH/BOL",
+   "bytes": 121784,
+   "sha256": "5200170b0f19f025e4e0a4e7685d8d5182e11068bff6ef4c92aea400739f0148"
+  },
+  {
+   "source": "imf",
+   "file": "imf/PCPIPCH.json",
+   "url": "https://www.imf.org/external/datamapper/api/v1/PCPIPCH/BOL",
+   "bytes": 121340,
+   "sha256": "e36fb78dc58c5b50df615add2656469d316fe0c11416559b473de78d56b9aa1d"
+  },
+  {
+   "source": "imf",
+   "file": "imf/LUR.json",
+   "url": "https://www.imf.org/external/datamapper/api/v1/LUR/BOL",
+   "bytes": 57997,
+   "sha256": "26869cca52f939f48313edcb16218b77e226ac3580f3cec12740290a5a901001"
+  },
+  {
+   "source": "pwt",
+   "file": "pwt/pwt110.xlsx",
+   "url": "https://dataverse.nl/api/access/datafile/554105",
+   "bytes": 5839841,
+   "sha256": "7b337e94f39dfe304bc459e433f8ce0624496c812707ae0c924888f5142b3ab3"
+  },
+  {
+   "source": "ine",
+   "file": "ine/G_03.03.xlsx",
+   "url": "https://www.ine.gob.bo/referencia2017/CUADROS/pagina_web/G_03.03.xlsx",
+   "bytes": 82800,
+   "sha256": "2028530762ea28236cf1284e333dd88fab832713d7bc40b9e1b0d3da9d44c203"
+  }
+ ]
+}

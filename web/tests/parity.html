@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Paridad motor JS ↔ Python — Model_Viewer</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; color: #1d2330; }
+  h1 { font-size: 1.3rem; }
+  table { border-collapse: collapse; margin-top: 1rem; }
+  th, td { border: 1px solid #ccd; padding: .3rem .7rem; text-align: left; font-variant-numeric: tabular-nums; }
+  .ok { color: #17663a; font-weight: 600; }
+  .fail { color: #a8201a; font-weight: 600; }
+  pre { background: #f5f6f8; padding: .8rem; max-height: 30rem; overflow: auto; font-size: .8rem; }
+</style>
+</head>
+<body>
+<h1>Paridad del motor JavaScript con el motor Python de referencia</h1>
+<p>Compara <code>web/assets/js/engine/</code> con <code>tests/fixtures/golden_*.json</code>
+(generados con <code>.venv/bin/python -m engine.cli fixtures</code>).
+Tolerancia: |JS − Py| ≤ 1e-12 · max(1, |Py|); los códigos de aviso deben coincidir exactamente.</p>
+<div id="summary" data-status="running">Ejecutando…</div>
+<table id="table"><thead><tr><th>Conjunto</th><th>Casos</th><th>Valores comparados</th><th>Fallos</th></tr></thead><tbody></tbody></table>
+<pre id="details"></pre>
+
+<script type="module">
+import { makeParams, makeShocks } from "../assets/js/engine/params.js";
+import { flatten, solve, solveOpenExpanded } from "../assets/js/engine/model.js";
+import { isRrCurves, linspace, multipliers, nxQLine, phillipsCurve, taylorCurve, emlMap } from "../assets/js/engine/analysis.js";
+import { shockProfile, simulate } from "../assets/js/engine/dynamic.js";
+import { longRunClosed, longRunOpen } from "../assets/js/engine/steady_state.js";
+import { makeAccountsParams, riskMetrics, scenarioAccounts } from "../assets/js/engine/accounts.js";
+
+const TOL = 1e-12;
+const MAX_DETAILS = 60;
+
+class Tally {
+  constructor(name) { this.name = name; this.cases = 0; this.values = 0; this.failures = []; }
+  num(where, js, py) {
+    this.values++;
+    const bad = (py === null || typeof py !== "number")
+      ? !(js === py || (py === null && !Number.isFinite(js)))
+      : !(Math.abs(js - py) <= TOL * Math.max(1, Math.abs(py)));
+    if (bad) this.failures.push(`${where}: JS=${js} Py=${py}`);
+  }
+  /** Compara recursivamente estructuras (objetos, arrays, números, cadenas). */
+  deep(where, js, py) {
+    if (Array.isArray(py)) {
+      if (!Array.isArray(js) || js.length !== py.length) {
+        this.values++; this.failures.push(`${where}: longitud JS=${js?.length} Py=${py.length}`); return;
+      }
+      py.forEach((v, k) => this.deep(`${where}[${k}]`, js[k], v));
+    } else if (py !== null && typeof py === "object") {
+      const kp = Object.keys(py).sort(), kj = Object.keys(js ?? {}).sort();
+      if (kp.join() !== kj.join()) {
+        this.values++;
+        this.failures.push(`${where}: claves distintas; solo Py: [${kp.filter((k) => !kj.includes(k))}] solo JS: [${kj.filter((k) => !kp.includes(k))}]`);
+      }
+      for (const k of kp) if (js && k in js) this.deep(`${where}.${k}`, js[k], py[k]);
+    } else if (typeof py === "string") {
+      this.values++; if (js !== py) this.failures.push(`${where}: JS=${js} Py=${py}`);
+    } else {
+      this.num(where, js, py);
+    }
+  }
+  guard(where, fn) {
+    try { fn(); } catch (e) { this.values++; this.failures.push(`${where}: excepción ${e.message}`); }
+  }
+}
+
+async function load(name) {
+  const r = await fetch(`fixtures.php?name=${name}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(`No se pudo cargar el fixture ${name} (${r.status})`);
+  return r.json();
+}
+
+async function runSolve(name) {
+  const t = new Tally(name);
+  const data = await load(name);
+  for (const c of data.cases) {
+    t.cases++;
+    t.guard(c.label, () => {
+      const p = makeParams(c.params);
+      const res = c.i_prev !== undefined
+        ? solveOpenExpanded(p, makeShocks(c.shocks), c.i_prev)
+        : solve(p, c.shocks, c.mode);
+      t.deep(c.label, flatten(res), c.expected);
+    });
+  }
+  return t;
+}
+
+async function runAnalysis() {
+  const t = new Tally("analysis");
+  const data = await load("analysis");
+  const grid = linspace(-0.05, 0.05, 11);
+  for (const c of data.cases) {
+    t.cases++;
+    t.guard(c.label, () => {
+      const p = makeParams(c.params);
+      const eq = solve(p, c.shocks, c.mode);
+      const isrr = isRrCurves(p, c.shocks, c.mode, grid);
+      delete isrr.labels;
+      t.deep(`${c.label}.is_rr`, isrr, c.is_rr);
+      t.deep(`${c.label}.phillips`, phillipsCurve(p, c.shocks, c.mode, grid), c.phillips);
+      t.deep(`${c.label}.taylor`, taylorCurve(p, c.shocks, eq.gap, linspace(0.0, 0.08, 9)), c.taylor);
+      t.deep(`${c.label}.nx_q`, nxQLine(p, c.shocks, eq.gap, linspace(-0.06, 0.06, 7)), c.nx_q);
+      t.deep(`${c.label}.multipliers`, multipliers(p, c.mode), c.multipliers);
+    });
+  }
+  t.cases++;
+  t.guard("eml_map", () => {
+    const { params, ...exp } = data.eml_map;
+    t.deep("eml_map", emlMap(makeParams(params), linspace(0.1, 2.0, 5), linspace(0.0, 1.0, 5)), exp);
+  });
+  return t;
+}
+
+async function runDynamic() {
+  const t = new Tally("dynamic");
+  const data = await load("dynamic");
+  for (const c of data.cases) {
+    t.cases++;
+    t.guard(c.label, () => {
+      const T = c.T;
+      const paths = {
+        ln_tt: shockProfile("ar1", -0.04, T, { persistence: 0.6 }),
+        efp: shockProfile("temporary", 0.02, T, { start: 3, duration: 4 }),
+        r_disc: shockProfile("impulse", -0.01, T, { start: 6 }),
+      };
+      t.deep(`${c.label}.paths`, paths, c.paths);
+      const sim = simulate(makeParams(c.params), c.paths, T);
+      t.deep(`${c.label}.series`, sim.series, c.series);
+      t.deep(`${c.label}.notices`, sim.notices.map((n) => n.code).sort(), c.notices);
+    });
+  }
+  t.cases++;
+  t.guard("profiles", () => {
+    const prof = {};
+    for (const k of ["impulse", "temporary", "permanent", "ar1"]) {
+      prof[k] = shockProfile(k, 0.01, 8, { start: 2, persistence: 0.5, duration: 3 });
+    }
+    t.deep("profiles", prof, data.profiles);
+  });
+  return t;
+}
+
+async function runSteadyState() {
+  const t = new Tally("steady_state");
+  const data = await load("steady_state");
+  data.cases.forEach((c, k) => {
+    t.cases++;
+    t.guard(`${c.kind}:${k}`, () => {
+      const lr = c.kind === "open" ? longRunOpen(c.inputs) : longRunClosed(c.inputs);
+      const got = {};
+      for (const key of Object.keys(lr)) if (typeof lr[key] === "number") got[key] = lr[key];
+      t.deep(`${c.kind}:${k}`, got, c.expected);
+      t.deep(`${c.kind}:${k}.notices`, lr.notices.map((n) => n.code).sort(), c.notices);
+    });
+  });
+  return t;
+}
+
+function flatNested(d, prefix = "", out = {}) {
+  for (const [k, v] of Object.entries(d)) {
+    if (Array.isArray(v)) v.forEach((x, i) => flatNested(x, `${prefix}${k}.${i}.`, out));
+    else if (v !== null && typeof v === "object") flatNested(v, `${prefix}${k}.`, out);
+    else if (typeof v === "number") out[`${prefix}${k}`] = v;
+  }
+  return out;
+}
+
+async function runAccounts() {
+  const t = new Tally("accounts");
+  const data = await load("accounts");
+  for (const c of data.cases) {
+    t.cases++;
+    t.guard(c.label, () => {
+      const p = makeParams(c.params);
+      const A = makeAccountsParams(c.accounts);
+      const solver = (p_, s_) => solve(p_, s_, "flexible");
+      const scen = c.scenarios.map((s) => makeShocks(s));
+      const results = scen.map((s) => solver(p, s));
+      const acc = scenarioAccounts(p, scen, results, A, solver);
+      const got = acc.map((a, k) => {
+        const risk = flatNested(riskMetrics(p, results[k], A, solver));
+        const o = flatNested(a);
+        for (const [kk, vv] of Object.entries(risk)) o[`risk.${kk}`] = vv;
+        return o;
+      });
+      t.deep(c.label, got, c.expected);
+    });
+  }
+  return t;
+}
+
+const summary = document.getElementById("summary");
+try {
+  const tallies = [];
+  for (const n of ["closed", "flexible", "fixed", "expanded"]) tallies.push(await runSolve(n));
+  tallies.push(await runAnalysis(), await runDynamic(), await runSteadyState(), await runAccounts());
+  const tbody = document.querySelector("#table tbody");
+  let fails = 0, values = 0, cases = 0;
+  const details = [];
+  for (const t of tallies) {
+    fails += t.failures.length; values += t.values; cases += t.cases;
+    const tr = document.createElement("tr");
+    for (const v of [t.name, t.cases, t.values, t.failures.length]) {
+      const td = document.createElement("td"); td.textContent = String(v); tr.appendChild(td);
+    }
+    tr.lastChild.className = t.failures.length ? "fail" : "ok";
+    tbody.appendChild(tr);
+    for (const f of t.failures.slice(0, MAX_DETAILS)) details.push(`[${t.name}] ${f}`);
+  }
+  document.getElementById("details").textContent = details.join("\n");
+  summary.dataset.status = fails ? "fail" : "pass";
+  summary.className = fails ? "fail" : "ok";
+  summary.textContent = fails
+    ? `PARIDAD FALLIDA: ${fails} discrepancias en ${values} valores (${cases} casos).`
+    : `PARIDAD OK: ${values} valores en ${cases} casos coinciden con Python.`;
+} catch (e) {
+  summary.dataset.status = "error";
+  summary.className = "fail";
+  summary.textContent = `ERROR: ${e.message}`;
+}
+</script>
+</body>
+</html>

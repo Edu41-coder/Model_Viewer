@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ayuda — Model_Viewer</title>
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="assets/css/app.css">
+  <style>
+    html, body { height: auto; }
+    main.notes { max-width: 920px; margin: 0 auto; padding: 1rem 1.5rem 3rem; line-height: 1.6; }
+    main.notes h3 { font-size: 1.5rem; margin-top: .5rem; }
+    main.notes h4 { font-size: 1.15rem; margin-top: 1.8rem; }
+    main.notes hr { border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+    main.notes table.data { margin: .6rem 0; }
+    main.notes li.check { list-style: none; margin-left: -1.3rem; }
+    main.notes li.check input { margin-right: .45rem; transform: scale(1.15); }
+    main.notes li.check.done { color: var(--text-secondary, #666); }
+    nav.back { position: sticky; top: 0; z-index: 2; display: flex; gap: 1.2rem; align-items: center;
+      padding: .6rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--surface-1, #fff); }
+    nav.back .progress { margin-left: auto; font-size: .85rem; }
+    @media print { nav.back { display: none; } }
+  </style>
+  <script src="vendor/katex/katex.min.js"></script>
+</head>
+<body>
+  <nav class="back">
+    <a href="./">← Volver a la aplicación</a>
+    <a href="ayuda.html?doc=manual">Manual de usuario</a>
+    <a href="ayuda.html?doc=test">Manual de test</a>
+    <a href="notas.html">Notas sobre el paper</a>
+    <span class="progress muted" id="progress"></span>
+  </nav>
+  <main class="notes" id="doc"><p class="muted">Cargando…</p></main>
+  <script type="module">
+    import { renderMarkdown } from "./assets/js/ui/markdown.js";
+    // Lista blanca de documentos (web/content/es/*.md)
+    const DOCS = { manual: ["manual.md", "Manual de usuario"], test: ["manual_test.md", "Manual de test"] };
+    const id = new URLSearchParams(location.search).get("doc");
+    const [file, title] = DOCS[id] || DOCS.manual;
+    document.title = `${title} — Model_Viewer`;
+    const el = document.getElementById("doc");
+    const KEY = "model_viewer.manual_test.v1";
+    fetch(`content/es/${file}`, { cache: "no-cache" })
+      .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((md) => {
+        el.innerHTML = renderMarkdown(md);
+        if (id === "test") checklist();
+      })
+      .catch((e) => { el.innerHTML = `<p>No se pudo cargar el documento (${e.message}).</p>`; });
+
+    /** Manual de test: «[ ]» al principio de un elemento de lista → casilla guardada en localStorage. */
+    function checklist() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { saved = {}; }
+      const boxes = [];
+      let block = "T?", n = 0;
+      for (const node of el.querySelectorAll("h3, h4, li")) {
+        if (node.tagName !== "LI") { block = (node.textContent.match(/^T\d+/) || [block])[0]; n = 0; continue; }
+        if (!node.innerHTML.startsWith("[ ]")) continue;
+        const key = `${block}.${++n}`;
+        node.innerHTML = node.innerHTML.slice(3).trimStart();
+        node.classList.add("check");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = Boolean(saved[key]);
+        cb.setAttribute("aria-label", `Comprobado ${key}`);
+        node.classList.toggle("done", cb.checked);
+        cb.addEventListener("change", () => {
+          saved[key] = cb.checked; node.classList.toggle("done", cb.checked);
+          localStorage.setItem(KEY, JSON.stringify(saved)); progress();
+        });
+        node.prepend(cb);
+        boxes.push(cb);
+      }
+      const pr = document.getElementById("progress");
+      const reset = document.createElement("button");
+      reset.className = "small";
+      reset.textContent = "Desmarcar todo";
+      reset.addEventListener("click", () => {
+        if (!confirm("¿Desmarcar todas las casillas del manual de test?")) return;
+        saved = {}; localStorage.removeItem(KEY);
+        boxes.forEach((b) => { b.checked = false; b.closest("li").classList.remove("done"); }); progress();
+      });
+      const text = document.createElement("span");
+      pr.append(text, " ", reset);
+      function progress() { text.textContent = `Comprobado: ${boxes.filter((b) => b.checked).length} / ${boxes.length}`; }
+      progress();
+    }
+  </script>
+</body>
+</html>
