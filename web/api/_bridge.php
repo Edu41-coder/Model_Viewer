@@ -46,6 +46,49 @@ function mv_read_request(int $maxBody = MV_MAX_BODY): array
     return $req;
 }
 
+/**
+ * Variante para Windows (instalacion.md). Allí stream_select no funciona con las tuberías de
+ * proc_open y Python necesita SYSTEMROOT: la salida va a dos ficheros temporales del sistema,
+ * que se borran al terminar, y se espera al proceso con proc_get_status.
+ */
+function mv_run_python_windows(string $root, string $cmd, array $request, int $timeoutSec): array
+{
+    $python = $root . '\\.venv\\Scripts\\python.exe';
+    if (!is_file($python)) {
+        return [500, ['ok' => false, 'error' => 'No se encuentra el entorno Python (.venv\\Scripts\\python.exe)']];
+    }
+    $sysRoot = getenv('SYSTEMROOT') ?: 'C:\\Windows';
+    $tmpDir = sys_get_temp_dir();
+    $env = ['SYSTEMROOT' => $sysRoot, 'PATH' => $sysRoot . '\\System32;' . $sysRoot,
+            'TEMP' => $tmpDir, 'TMP' => $tmpDir, 'PYTHONDONTWRITEBYTECODE' => '1', 'PYTHONUTF8' => '1',
+            'OMP_NUM_THREADS' => '1', 'OPENBLAS_NUM_THREADS' => '1'];
+    $outFile = tempnam($tmpDir, 'mvo');
+    $errFile = tempnam($tmpDir, 'mve');
+    $spec = [0 => ['pipe', 'r'], 1 => ['file', $outFile, 'w'], 2 => ['file', $errFile, 'w']];
+    $proc = proc_open([$python, '-I', '-m', 'engine.cli', $cmd], $spec, $pipes, $root, $env);
+    if (!is_resource($proc)) {
+        @unlink($outFile); @unlink($errFile);
+        return [500, ['ok' => false, 'error' => 'No se pudo iniciar Python']];
+    }
+    fwrite($pipes[0], json_encode($request, JSON_UNESCAPED_UNICODE));
+    fclose($pipes[0]);
+    $deadline = hrtime(true) / 1e9 + $timeoutSec;
+    while (proc_get_status($proc)['running']) {
+        if (hrtime(true) / 1e9 > $deadline) {
+            proc_terminate($proc);
+            proc_close($proc);
+            @unlink($outFile); @unlink($errFile);
+            return [504, ['ok' => false, 'error' => 'El cálculo superó el tiempo máximo']];
+        }
+        usleep(50000);
+    }
+    proc_close($proc);
+    $out = (string)file_get_contents($outFile);
+    $err = (string)file_get_contents($errFile);
+    @unlink($outFile); @unlink($errFile);
+    return mv_decode_python($out, $err, $cmd);
+}
+
 /** Ejecuta un comando de engine.cli y devuelve [código HTTP, respuesta decodificada]. */
 function mv_run_python(string $cmd, array $request, int $timeoutSec = 90): array
 {
@@ -53,6 +96,9 @@ function mv_run_python(string $cmd, array $request, int $timeoutSec = 90): array
         return [500, ['ok' => false, 'error' => 'Comando no permitido']];
     }
     $root = realpath(MV_ROOT);
+    if (PHP_OS_FAMILY === 'Windows') {
+        return mv_run_python_windows($root, $cmd, $request, $timeoutSec);
+    }
     $python = $root . '/.venv/bin/python';
     if (!is_executable($python)) {
         return [500, ['ok' => false, 'error' => 'No se encuentra el entorno Python (.venv)']];
@@ -94,6 +140,12 @@ function mv_run_python(string $cmd, array $request, int $timeoutSec = 90): array
     fclose($pipes[1]);
     fclose($pipes[2]);
     proc_close($proc);
+    return mv_decode_python($out, $err, $cmd);
+}
+
+/** Decodifica la respuesta JSON de engine.cli. */
+function mv_decode_python(string $out, string $err, string $cmd): array
+{
     try {
         $res = json_decode($out, true, 512, JSON_THROW_ON_ERROR);
     } catch (JsonException) {

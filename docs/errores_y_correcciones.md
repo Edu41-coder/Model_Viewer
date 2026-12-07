@@ -59,6 +59,7 @@ Gravedad:
 | 48 | 12 | Baja | El primer borrador del manual de test pedía ver «q < 100» con ka = 1 % en Macronia (q = 99,96 se muestra como 100,0) y no decía que hay que activar Alt. 1, que el preset trae desactivado. | Comprobación de cada valor del manual con el motor. | Se indica activar Alt. 1 y comprobar q en % de desviación (−0,04 %). |
 | 49 | 12 | Media | El mapa EML resolvía 1 681 equilibrios en cada redibujado, incluso al mover un shock, del que no depende: era 30 veces más lento que la mediana de los gráficos. | `web/tests/perf.html` (cálculo separado del dibujo). | Rejilla 31×31 y caché mientras no cambien los parámetros. |
 | 50 | 12 | Baja | En `manual.md`, una cursiva al final de una negrita (`***`) rompía el conversor a PDF. | `tests/test_export.py::test_all_explanations_convert`. | Negrita y cursiva separadas. |
+| 51 | 12 | Alta | El puente PHP → Python solo funcionaba en Linux: buscaba `.venv/bin/python`, esperaba la salida con `stream_select` (no funciona con tuberías en Windows) y no pasaba `SYSTEMROOT`, sin la que Python no arranca en Windows. | Redacción de `instalacion.md` (instalación en Windows). | Rama `mv_run_python_windows` en `_bridge.php`: `.venv\Scripts\python.exe`, salida a ficheros temporales del sistema que se borran al terminar, espera con `proc_get_status`. Pendiente de probar en un Windows real. |
 
 ## Imprecisiones que se mantienen (conocidas y avisadas)
 
