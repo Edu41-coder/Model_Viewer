@@ -13,7 +13,8 @@
     main.notes h4 { font-size: 1.15rem; margin-top: 1.8rem; }
     main.notes .katex-display { overflow-x: auto; overflow-y: hidden; }
     main.notes hr { border: 0; border-top: 1px solid var(--border); margin: 1.5rem 0; }
-    nav.back { padding: .6rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--surface-1); }
+    nav.back { position: sticky; top: 0; z-index: 2; padding: .6rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--surface-1, #fff); }
+    @media print { nav.back { display: none; } }
   </style>
   <script src="vendor/katex/katex.min.js"></script>
 </head>

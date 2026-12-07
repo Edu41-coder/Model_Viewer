@@ -2,7 +2,36 @@
 
 Esta aplicación implementa los modelos de **Tanner (2017), *The Algebraic Galaxy of Simple Macroeconomic Models*, IMF WP/17/123**.
 Al programarlos se detectaron algunas erratas en el paper y algunas incoherencias en las hojas Excel del autor. Esta página explica cada una, cómo se corrige y cómo se comprobó.
-Las referencias D-xx remiten al registro interno de decisiones del proyecto.
+Las referencias D-xx remiten al registro de [Decisiones de modelización](ayuda.html?doc=decisiones) del proyecto.
+
+La lista completa, que incluye también los problemas de los datos y los errores propios del desarrollo, está en la [lista exhaustiva de errores](ayuda.html?doc=errores).
+
+## Índice
+
+**Erratas y omisiones del paper**
+
+| Nota | D-xx | Error |
+|---|---|---|
+| 1 | D-15 | Signo de $im_{cyc}$ en el denominador de la IS abierta (24), (28) y (29) |
+| 2 | D-02 | Signo en la IS del apéndice (A3): $(\varphi_{Ir}+\eta_{nx})$ debe ser $(\varphi_{Ir}-\eta_{nx})$ |
+| 3 | D-10 | Signo invertido de la condición de Marshall-Lerner ampliada (35) |
+| 4 | D-16 | (A5b): $\rho/\theta$ debe ser $\rho\,\theta$ |
+| 9 | D-18 | El ejemplo cerrado no cumple su propia coherencia nominal (nota 6) |
+| 11 | D-20 | Con la calibración del paper, el suavizado de tasas da una dinámica oscilante o explosiva. No es una errata, sino una consecuencia no comentada |
+| 6 | D-05 | La calibración de corto plazo de las Fig. 4–6 no está publicada; hubo que reconstruirla |
+| 13 | D-03 | Convención de signo de $\eta_{im}$: el texto la fija negativa y la ecuación no la refleja |
+
+**Errores de las hojas Excel**
+
+| Nota | D-xx | Error |
+|---|---|---|
+| 5 | D-06 | Hoja de tipo fijo: las fórmulas de los shocks de oferta e inflación externa rompen $Y=C+I+G+X-IM$ |
+| 7 | D-13 | Hoja ampliada: el shock de inversión se suma en niveles en un sitio y en % en otro |
+| 8 | D-17 | Hojas: salarios distintos entre sectores en el estado estacionario |
+| 10 | D-19 | Hoja ampliada: shock de oferta sin dividir por J95; efp sumado íntegramente al spread |
+| 12 | D-30 | Cuentas satélite: 7 errores (J38, J48, J95, L9, N132, R136–R138, «VaR conjunto») y valores pegados a mano |
+| 14 | D-07 | Celda «Sigma» que actúa como α |
+| 15 | D-11, D-12 | Empleo sectorial fijado a mano y ratios de largo plazo parametrizados al revés que el paper |
 
 ---
 
@@ -139,4 +168,27 @@ La aplicación reproduce las cuentas fiscales, del banco central y externas de l
 - **«VaR conjunto».** La hoja multiplica dos cuantiles, y eso no es un cuantil de la distribución conjunta. No se reproduce; se muestran las probabilidades de cada shock y su producto.
 - **Shock de cuenta de capital.** La hoja lo convierte en presiones financieras externas con un coeficiente cuya derivación no explica. Equivale a exigir que las exportaciones netas caigan exactamente en el flujo de capitales que entra, sin variación de reservas, que es lo que implica un tipo de cambio flexible. La aplicación lo calcula así para cualquier calibración. Si las exportaciones netas responden poco al tipo de cambio (como en la calibración de Bolivia), un flujo pequeño exige un efp muy grande, y se avisa.
 - **Valores pegados.** La intervención cambiaria del escenario alt(i) está escrita a mano en la hoja. Aquí es un shock, «Intervención cambiaria (Δ reservas)».
+
+---
+
+## 13. Convención de signo de la elasticidad de las importaciones · D-03
+
+El texto del paper (p. 17) indica que la elasticidad-precio de las importaciones es **negativa**, $\eta_{im}<0$. La ecuación de importaciones (18) la escribe sumando, $IM=Y^P[im+im_{cyc}\,gap+\eta_{im}\,rpim]$. Leída sin el texto, podría tomarse $\eta_{im}$ como positiva, y entonces cambiarían de signo la balanza comercial y la condición de Marshall-Lerner.
+
+La aplicación sigue el texto al pie de la letra: $\eta_{im}<0$. Así, $\eta_{nx}=\eta_x-\eta_{im}>0$, y la condición de Marshall-Lerner en sentido estrecho es $\eta_x-\eta_{im}>0$. Las tres hojas del autor usan esta misma convención, lo que la confirma.
+
+---
+
+## 14. Hojas Excel: la celda «Sigma» actúa como α · D-07
+
+En las hojas de la economía abierta, la celda etiquetada «Sigma» se usa en las fórmulas de estado estacionario como la **participación del capital α**. En otra celda, «Capital share», figura también α. Como las dos valen 0,3, el resultado no cambia, pero la etiqueta induce a error: en el paper, σ es la propensión a consumir.
+
+La aplicación usa un único parámetro α. Los tests detectarían cualquier diferencia entre ambas celdas.
+
+---
+
+## 15. Hojas Excel: empleo sectorial y ratios de largo plazo · D-11, D-12
+
+- **Empleo sectorial.** El paper determina el reparto del empleo entre sectores con la igualación de salarios (ec. 47b–c). Las hojas lo fijan a mano: el 97 % del empleo en el sector no transable en la hoja abierta y 1/1,2 en Macronia. Es incompatible con (47b) cuando las productividades de ambos sectores son iguales. Es el origen del problema de la nota 8. La sección «Estado estacionario» ofrece los dos modos: «Empleo fijo (como la hoja)» e «Igualación salarial (ec. 47)».
+- **Ratios de largo plazo.** El paper fija la balanza $z$ y obtiene el consumo como residuo, $c=1-\psi-\gamma+z$ (ec. 52). Las hojas hacen lo contrario: fijan $c=0{,}65$ y obtienen las exportaciones netas como residuo. Las dos formas son equivalentes. La aplicación sigue la hoja y muestra $z=-nx$.
 

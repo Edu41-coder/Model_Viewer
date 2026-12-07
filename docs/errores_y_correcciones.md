@@ -63,8 +63,10 @@ Gravedad:
 
 ## Imprecisiones que se mantienen (conocidas y avisadas)
 
-- **Short-run parameters of `paper_open`:** they are reconstructed, with a maximum error of ≈ 0.05 p.p. against the figures (D-05).
+- **Parámetros de corto plazo de `paper_open`:** están reconstruidos, con un error máximo de ≈ 0,05 p.p. frente a las figuras (D-05).
 - **Vía B para Bolivia:** es poco fiable; se recomienda la vía C (D-25).
-- **Steady state of Bolivia:** ψ = 0.241 in the model versus 0.198 in the data (D-25).
-- **Bolivian sources still missing:** the INE's quarterly tables by activity up to 2026T2, and the monthly series from the BCB and the CPI (D-24).
+- **Estado estacionario de Bolivia:** ψ = 0,241 en el modelo frente a 0,198 en los datos (D-25).
+- **Fuentes de Bolivia pendientes:** los cuadros trimestrales por actividad del INE hasta 2026T2 y las series mensuales del BCB y del IPC (D-24).
 - **Tipo de cambio `S` anterior a 1987:** está en la unidad monetaria convertida por el WDI (valores muy pequeños); no se usa en los cálculos.
+- **Cuentas satélite de Bolivia:** solo el tipo de cambio anterior (12,5 Bs/USD) es de Bolivia; los saldos iniciales son los de Macronia (D-30).
+- **Puente PHP → Python en Windows:** escrito pero no probado en un Windows real (error 51).

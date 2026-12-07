@@ -109,6 +109,7 @@ def main(argv=None) -> int:
     ap.add_argument("--value", required=True)
     ap.add_argument("--timeout", type=float, default=600)
     ap.add_argument("--port", type=int, default=9333)
+    ap.add_argument("--screenshot", help="PNG file: capture the page after evaluating --value")
     a = ap.parse_args(argv)
     chrome = shutil.which("google-chrome") or shutil.which("chromium")
     prof = tempfile.mkdtemp(prefix="cdp_")
@@ -133,6 +134,11 @@ def main(argv=None) -> int:
         while time.time() - t0 < a.timeout:
             if evaluate(ws, f"Boolean({a.until})"):
                 print(evaluate(ws, a.value))
+                if a.screenshot:
+                    time.sleep(0.5)
+                    png = ws.call("Page.captureScreenshot", format="png")["data"]
+                    with open(a.screenshot, "wb") as f:
+                        f.write(base64.b64decode(png))
                 return 0
             time.sleep(1)
         print("TIEMPO AGOTADO:", evaluate(ws, a.value))

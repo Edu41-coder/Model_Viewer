@@ -12,7 +12,7 @@ La pantalla tiene tres zonas:
 
 | Zona | Qué contiene |
 |---|---|
-| **Barra superior** | Sección del panel activo, número de paneles (1–4), preset de calibración, unidades, informe PDF / Excel, exportar e importar escenarios, «Restablecer», enlaces a este manual, al manual de test y a las «Notas sobre el paper» |
+| **Barra superior** | Sección del panel activo, número de paneles (1–4), preset de calibración, unidades, informe PDF / Excel, exportar e importar escenarios, «Restablecer», menú **«Ayuda ▾»** (manual de usuario, manual de test, «Notas sobre el paper», lista de errores, decisiones D-xx y errores del desarrollo) |
 | **Barra lateral** (izquierda) | Escenarios y sus shocks; parámetros agrupados (largo plazo, hogares y fiscal, inversión, oferta, política monetaria, sector externo, crédito, dinámica); cuentas satélite y riesgo |
 | **Paneles** (derecha) | 1 a 4 gráficos. Cada uno elige su sección, su gráfico, el régimen cambiario y sus unidades |
 
@@ -131,7 +131,7 @@ La aplicación **avisa sin bloquear**: el cálculo continúa y el distintivo del
 
 El panel **«Panel de restricciones»** las reúne todas con su explicación.
 
-Las discrepancias encontradas en el paper y en las hojas de Excel, y cómo se resuelven, están en **«Notas sobre el paper»**.
+Las discrepancias encontradas en el paper y en las hojas de Excel, y cómo se resuelven, están en **«Ayuda ▾ → Notas sobre el paper»**. La lista completa, que incluye también los errores de los datos y del desarrollo, está en **«Ayuda ▾ → Lista de errores»**.
 
 ---
 

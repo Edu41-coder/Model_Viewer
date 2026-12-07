@@ -183,8 +183,11 @@ Preset **Paper — economía abierta**, 2 paneles: IS/RR y Tabla de resultados.
 ## T12. Explicaciones, notas y ayuda
 
 - [ ] Abre la explicación de 3 gráficos de secciones distintas: las fórmulas se ven bien y citan el número de ecuación.
-- [ ] **«Notas sobre el paper»** abre las erratas, de la 1 a la 12 (cuentas satélite).
-- [ ] **«Manual»** abre el manual de usuario.
+- [ ] El menú **«Ayuda ▾»** de la barra superior muestra seis opciones. Cada una abre su página, cuya barra superior solo tiene «← Volver a la aplicación», que devuelve a la aplicación con el mismo estado.
+- [ ] **«Manual de usuario»** abre el manual.
+- [ ] **«Notas sobre el paper»** abre el índice y las notas, de la 1 a la 15.
+- [ ] **«Lista de errores»** abre la lista exhaustiva (partes A a E). Sus enlaces «Decisiones de modelización» y «Errores y correcciones del desarrollo» abren esos registros.
+- [ ] **«Decisiones (D-xx)»** muestra de D-01 a D-30; la dirección `ayuda.html?doc=decisiones#D-15` salta directamente a D-15.
 
 ---
 

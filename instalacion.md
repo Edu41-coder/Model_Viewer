@@ -25,6 +25,9 @@ Esa dirección redirige automáticamente a `http://localhost/Model_Viewer/web/`,
 | Manual de usuario | http://localhost/Model_Viewer/web/ayuda.html?doc=manual |
 | Manual de test | http://localhost/Model_Viewer/web/ayuda.html?doc=test |
 | Notas sobre el paper (erratas) | http://localhost/Model_Viewer/web/notas.html |
+| Lista exhaustiva de errores | http://localhost/Model_Viewer/web/ayuda.html?doc=errores |
+| Decisiones de modelización (D-xx) | http://localhost/Model_Viewer/web/ayuda.html?doc=decisiones |
+| Errores del desarrollo | http://localhost/Model_Viewer/web/ayuda.html?doc=desarrollo |
 | Prueba de paridad JS ↔ Python | http://localhost/Model_Viewer/web/tests/parity.html |
 
 Si Apache usa otro puerto (por ejemplo, 8080; ver el paso 4), añádelo tras `localhost`: **http://localhost:8080/Model_Viewer/**.
@@ -138,7 +141,7 @@ http://localhost/Model_Viewer/
 5. Pruebas del navegador (opcional). Abre estas páginas con Apache en marcha y espera el mensaje final:
    - `http://localhost/Model_Viewer/web/tests/parity.html` → «PARIDAD OK»
    - `http://localhost/Model_Viewer/web/tests/ui_catalog.html` → «CATALOGO OK» (tarda unos minutos)
-6. Para un recorrido manual completo, usa el enlace **«Manual de test»** de la barra superior de la aplicación.
+6. Para un recorrido manual completo, abre el menú **«Ayuda ▾»** de la barra superior y elige **«Manual de test»**.
 
 ---
 

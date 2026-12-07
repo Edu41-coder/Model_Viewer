@@ -36,8 +36,9 @@ function table(lines) {
   const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   const head = cells(lines[0]);
   const body = lines.slice(2).map(cells);
-  return `<table class="data md"><thead><tr>${head.map((h) => `<th>${inline(h)}</th>`).join("")}</tr></thead><tbody>${
-    body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  const nw = head.map((h) => /^(D-xx|#|Nota)$/.test(h));   // short identifier columns: no line break
+  return `<table class="data md"><thead><tr>${head.map((h, j) => `<th${nw[j] ? ' class="nw"' : ""}>${inline(h)}</th>`).join("")}</tr></thead><tbody>${
+    body.map((r) => `<tr>${r.map((c, j) => `<td${nw[j] ? ' class="nw"' : ""}>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 }
 
 function list(lines) {

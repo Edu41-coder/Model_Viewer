@@ -64,8 +64,9 @@ async function run() {
   const notes = await (await fetch("../content/es/erratas.md")).text();
   const { renderMarkdown } = await import("../assets/js/ui/markdown.js");
   if (renderMarkdown(notes).includes("katex-error")) errors.push("KaTeX en erratas.md");
-  for (const doc of ["manual.md", "manual_test.md"]) {        // etapa 12: ayuda
-    const r = await fetch(`../content/es/${doc}`);
+  for (const doc of ["content/es/manual.md", "content/es/manual_test.md", "content/es/lista_errores.md",
+    "api/doc.php?name=decisiones", "api/doc.php?name=desarrollo"]) {             // etapa 12: ayuda
+    const r = await fetch(`../${doc}`);
     if (!r.ok) { errors.push(`falta ${doc}`); continue; }
     if (renderMarkdown(await r.text()).includes("katex-error")) errors.push(`KaTeX en ${doc}`);
   }

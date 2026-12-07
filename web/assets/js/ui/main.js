@@ -127,24 +127,24 @@ function renderTopbar(root, state) {
   rep.textContent = "Informe PDF / Excel…";
   rep.title = "Informe PDF con parámetros, escenarios, resultados, gráficos y explicaciones; o un Excel con todos los paneles";
   rep.addEventListener("click", openReportDialog);
-  const notes = document.createElement("a");
-  notes.href = "notas.html";
-  notes.target = "_blank";
-  notes.textContent = "Notas sobre el paper";
-  const help = (doc, text, title) => {
-    const a = document.createElement("a");
-    a.href = `ayuda.html?doc=${doc}`;
-    a.target = "_blank";
-    a.textContent = text;
-    a.title = title;
-    return a;
-  };
-  const manual = help("manual", "Manual", "Manual de usuario");
-  const testMan = help("test", "Manual de test", "Recorrido guiado para comprobar la aplicación, con valores esperados");
+  // Help menu: user manual, test walkthrough, paper notes and full error list (whitelisted in ayuda.html)
+  const helpMenu = document.createElement("details");
+  helpMenu.className = "export-menu help-menu";
+  helpMenu.innerHTML = `<summary title="Manuales y notas sobre el paper">Ayuda ▾</summary>
+    <div class="menu-box">${[
+      ["ayuda.html?doc=manual", "Manual de usuario", "Cómo usar la aplicación"],
+      ["ayuda.html?doc=test", "Manual de test", "Recorrido guiado para comprobar la aplicación, con valores esperados"],
+      ["notas.html", "Notas sobre el paper", "Erratas del paper y de las hojas Excel, con su corrección"],
+      ["ayuda.html?doc=errores", "Lista de errores", "Lista exhaustiva de errores de todas las procedencias"],
+      ["ayuda.html?doc=decisiones", "Decisiones (D-xx)", "Registro técnico de las decisiones de modelización D-01 a D-30"],
+      ["ayuda.html?doc=desarrollo", "Errores del desarrollo", "Registro de errores propios del desarrollo y su corrección"],
+    ].map(([href, text, title]) => `<a href="${href}" title="${title}">${text}</a>`).join("")}</div>`;
+  helpMenu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { helpMenu.open = false; }));
+  document.addEventListener("click", (e) => { if (!helpMenu.contains(e.target)) helpMenu.open = false; });
 
   root.append(h, group("Sección (panel activo):", secSeg), group("Paneles:", laySeg), group("Preset:", pre),
     group("Unidades:", unitSel("rates", "Tasas"), unitSel("flows", "Flujos"), unitSel("rer", "Tipo de cambio real"), cur),
-    group("", rep, exp, imp, file, rst, notes, manual, testMan));
+    group("", rep, exp, imp, file, rst, helpMenu));
 }
 
 // ------------------------------------------------------------------ informe (etapa 10)
