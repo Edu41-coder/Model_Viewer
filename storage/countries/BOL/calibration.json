@@ -4,9 +4,15 @@
  "label": "Bolivia 2025 (calibración propia, D-25)",
  "mode": "flexible",
  "labor_mode": "wage_equalization",
+ "country": {
+  "iso3": "BOL",
+  "name": "Bolivia",
+  "units": "millones de Bs de 2017",
+  "S_nominal": 12.5
+ },
  "notes": "Calibración de Bolivia: largo plazo con datos (WDI, PWT 11.0), Y^P = potencial estimado (sección 5), corto plazo estimado por MCO 1991–2024 con restricciones de signo; los valores no estimables o rechazados son los del paper. Generado por engine/tools/calibrate_bolivia.py.",
  "data": {
-  "dataset": "bolivia/bolivia_anual",
+  "dataset": "countries/BOL/anual",
   "fecha_descarga": "2026-12-06",
   "estimation_sample": [
    1991,
@@ -120,22 +126,22 @@
   "c_lr": {
    "value": 0.6551305252066667,
    "status": "data",
-   "source": "WDI, media 2010–2024 (consumo privado / PIB), data/bolivia/bolivia_anual.csv"
+   "source": "WDI, media 2010–2024 (consumo privado / PIB), paquete de país BOL, anual.csv"
   },
   "gamma": {
    "value": 0.15820161449333334,
    "status": "data",
-   "source": "WDI, media 2010–2024 (consumo del gobierno / PIB), data/bolivia/bolivia_anual.csv"
+   "source": "WDI, media 2010–2024 (consumo del gobierno / PIB), paquete de país BOL, anual.csv"
   },
   "psi": {
    "value": 0.19801354497333332,
    "status": "data",
-   "source": "WDI, media 2010–2024 (formación bruta de capital / PIB), data/bolivia/bolivia_anual.csv"
+   "source": "WDI, media 2010–2024 (formación bruta de capital / PIB), paquete de país BOL, anual.csv"
   },
   "x": {
    "value": 0.2981231476733333,
    "status": "data",
-   "source": "WDI, media 2010–2024 (exportaciones / PIB), data/bolivia/bolivia_anual.csv"
+   "source": "WDI, media 2010–2024 (exportaciones / PIB), paquete de país BOL, anual.csv"
   },
   "nx": {
    "value": -0.011345684673333356,

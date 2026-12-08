@@ -3,12 +3,16 @@ import { UNIT_OPTIONS } from "./format.js";
 import { buildRequest, chartData, postExport, toCsv } from "./export.js";
 import { describePanel, renderPanels, SECTION_BY_ID, SECTIONS } from "./panels.js";
 import { renderSidebar } from "./sidebar.js";
+import { countryGroup, openManager, openWizard, showPendingToast } from "./countries.js";
 import { createStore, defaultState, presetValues, sanitize, STORAGE_KEY } from "./store.js";
 
 const boot = JSON.parse(document.getElementById("mv-boot").textContent);
-const PRESET_ORDER = ["bolivia", "paper_open", "paper_closed", "fixed_er", "macronia_expanded"];
-const presetIds = [...PRESET_ORDER.filter((p) => boot.presets[p]),
-  ...Object.keys(boot.presets).filter((p) => !PRESET_ORDER.includes(p))];
+// D-31: primero los países guardados (por nombre), después los presets del paper
+const PRESET_ORDER = ["paper_open", "paper_closed", "fixed_er", "macronia_expanded"];
+const countryIds = Object.keys(boot.presets).filter((p) => boot.presets[p].country)
+  .sort((a, b) => boot.presets[a].label.localeCompare(boot.presets[b].label, "es"));
+const presetIds = [...countryIds, ...PRESET_ORDER.filter((p) => boot.presets[p]),
+  ...Object.keys(boot.presets).filter((p) => !PRESET_ORDER.includes(p) && !countryIds.includes(p))];
 
 function toast(text) {
   const t = document.createElement("div");
@@ -23,6 +27,30 @@ const ctx = { presets: boot.presets, symbols: boot.symbols, toast };
 let initial = null;
 try { initial = sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"), boot.presets); } catch { initial = null; }
 const store = createStore(initial || defaultState(boot.presets, presetIds.includes("paper_open") ? "paper_open" : presetIds[0]));
+
+/** Carga un preset (parámetros, escenarios y unidades), sin preguntar. */
+function applyPreset(id, { quiet = false } = {}) {
+  if (!boot.presets[id]) return;
+  const fresh = defaultState(boot.presets, id);
+  store.update((d) => {
+    const out = { ...d, presetId: id, params: fresh.params, deep: fresh.deep, accounts: fresh.accounts,
+      labor_mode: fresh.labor_mode, scenarios: fresh.scenarios, activeScenario: fresh.activeScenario,
+      units: { ...d.units, currency: fresh.units.currency } };
+    if (boot.presets[id].country) out.country = boot.presets[id].country.iso3;   // D-31
+    delete out.pendingPreset;
+    return out;
+  });
+  if (!quiet) toast(`Preset «${boot.presets[id].label}» cargado.`);
+}
+ctx.applyPreset = applyPreset;
+ctx.openCountryWizard = () => openWizard(store, ctx);
+// D-31: tras guardar o borrar un país la página se recarga con el preset que haya que aplicar
+if (store.get().pendingPreset) {
+  const id = store.get().pendingPreset;
+  if (boot.presets[id]) applyPreset(id, { quiet: true });
+  else store.update((d) => { delete d.pendingPreset; });
+}
+showPendingToast(toast);
 
 // ------------------------------------------------------------------ barra superior
 function seg(options, value, onPick, label) {
@@ -72,11 +100,7 @@ function renderTopbar(root, state) {
     if (!confirm("Al cambiar de preset se sustituyen los parámetros y los escenarios por los del preset. ¿Continuar?")) {
       pre.value = store.get().presetId; return;
     }
-    const fresh = defaultState(boot.presets, pre.value);
-    store.update((d) => ({ ...d, presetId: pre.value, params: fresh.params, deep: fresh.deep, accounts: fresh.accounts,
-      labor_mode: fresh.labor_mode, scenarios: fresh.scenarios, activeScenario: fresh.activeScenario,
-      units: { ...d.units, currency: fresh.units.currency } }));
-    toast(`Preset «${boot.presets[pre.value].label}» cargado.`);
+    applyPreset(pre.value);
   });
   const unitSel = (key, label) => {
     const s = document.createElement("select");
@@ -136,13 +160,13 @@ function renderTopbar(root, state) {
       ["ayuda.html?doc=test", "Manual de test", "Recorrido guiado para comprobar la aplicación, con valores esperados"],
       ["notas.html", "Notas sobre el paper", "Erratas del paper y de las hojas Excel, con su corrección"],
       ["ayuda.html?doc=errores", "Lista de errores", "Lista exhaustiva de errores de todas las procedencias"],
-      ["ayuda.html?doc=decisiones", "Decisiones (D-xx)", "Registro técnico de las decisiones de modelización D-01 a D-30"],
+      ["ayuda.html?doc=decisiones", "Decisiones (D-xx)", "Registro técnico de las decisiones de modelización D-01 a D-33"],
       ["ayuda.html?doc=desarrollo", "Errores del desarrollo", "Registro de errores propios del desarrollo y su corrección"],
     ].map(([href, text, title]) => `<a href="${href}" title="${title}">${text}</a>`).join("")}</div>`;
   helpMenu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { helpMenu.open = false; }));
   document.addEventListener("click", (e) => { if (!helpMenu.contains(e.target)) helpMenu.open = false; });
 
-  root.append(h, group("Sección (panel activo):", secSeg), group("Paneles:", laySeg), group("Preset:", pre),
+  root.append(h, group("Sección (panel activo):", secSeg), group("Paneles:", laySeg), countryGroup(store, ctx), group("Preset:", pre),
     group("Unidades:", unitSel("rates", "Tasas"), unitSel("flows", "Flujos"), unitSel("rer", "Tipo de cambio real"), cur),
     group("", rep, exp, imp, file, rst, helpMenu));
 }
@@ -233,4 +257,5 @@ render(store.get(), {});
 window.addEventListener("resize", () => panelsEl.querySelectorAll(".chart").forEach((c) => c.data && window.Plotly.Plots.resize(c)));
 // depuración y pruebas automáticas (web/tests/export_test.html)
 window.__mv = { store, presetValues, ctx, describePanel, buildRequest, chartData, toCsv,
+  openWizard: () => openWizard(store, ctx), openManager: () => openManager(store, ctx),
   renderNow: (meta = { soft: true }) => render(store.get(), meta) };

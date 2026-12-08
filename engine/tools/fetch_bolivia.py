@@ -1,10 +1,15 @@
 """Datos de Bolivia para la sección 5 (PIB potencial): descarga y construcción reproducibles.
 
     .venv/bin/python -m engine.tools.fetch_bolivia download     descarga las fuentes en
-                                                                data/bolivia/raw/<fecha>/
-    .venv/bin/python -m engine.tools.fetch_bolivia build        construye los CSV a partir de la
-                                                                descarga más reciente
+                                                                storage/cache/raw/BOL/<fecha>/
+    .venv/bin/python -m engine.tools.fetch_bolivia build        construye el paquete de país BOL
+                                                                a partir de la descarga más reciente
     .venv/bin/python -m engine.tools.fetch_bolivia build --check   comprueba sin escribir
+
+Desde la etapa 13 (D-31) Bolivia es un paquete de país (storage/countries/BOL/, engine/countries)
+que el usuario puede borrar. ``build`` lo vuelve a crear: usa la descarga más reciente de
+storage/cache/raw/BOL/ o, si no hay ninguna, la copia congelada de tests/fixtures/bolivia_raw/
+(así Bolivia se puede restaurar sin conexión).
 
 Fuentes (URL fijas, sin datos del usuario en las peticiones):
   - Banco Mundial, WDI (API v2): PIB real, FBKF, inflación, tasas, tipo de cambio, empleo,
@@ -14,10 +19,11 @@ Fuentes (URL fijas, sin datos del usuario en las peticiones):
     del trabajo, depreciación.
   - INE Bolivia, PIB trimestral, año de referencia 2017 (cuadro 03.03, volumen encadenado).
 
-Salidas (data/bolivia/):
-  bolivia_anual.csv                       observado (1960–2025)
-  bolivia_anual_con_proyecciones.csv      ídem + 2026–2031 con el crecimiento del WEO
-  bolivia_trimestral.csv                  INE base 2017, desestacionalizado (STL) y original
+Salidas (paquete BOL):
+  anual.csv                       observado (1960–2025)
+  anual_con_proyecciones.csv      ídem + 2026–2031 con el crecimiento del WEO
+  trimestral.csv                  INE base 2017, desestacionalizado (STL) y original
+  country.json                    metadatos y valores del modelo (BOLIVIA_META)
 
 Los ficheros descargados son datos no confiables: JSON se lee con json; xlsx con openpyxl
 (solo valores). Decisiones de construcción en docs/decisions.md D-24.
@@ -36,9 +42,33 @@ from pathlib import Path
 
 import numpy as np
 
+from engine.countries import registry
+
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "data" / "bolivia"
-RAW = OUT / "raw"
+RAW = ROOT / "storage" / "cache" / "raw" / "BOL"            # descargas nuevas
+RAW_FROZEN = ROOT / "tests" / "fixtures" / "bolivia_raw"    # copia congelada (D-31)
+ISO3 = "BOL"
+
+# country.json de Bolivia (D-31). Valores del modelo: D-14, D-24 y D-25.
+BOLIVIA_META = {
+    "schema_version": 1, "iso3": ISO3, "name": "Bolivia",
+    "currency": {"code": "BOB", "symbol": "Bs", "units": "millones de Bs de 2017"},
+    "base_year": 2017,
+    "S_nominal": 12.5,
+    "regime": {"current": "flexible", "since": "2026-06-29",
+               "note": "tipo de cambio fijo a 6,96 Bs/USD desde nov. 2011; régimen flexible desde "
+                       "el 29-jun-2026 (Resolución Ministerial 245/2026 y R. de Directorio del BCB "
+                       "88/2026); fluctúa entre 12 y 13 Bs/USD (dic. 2026)"},
+    "breaks": {"anual": ["2012", "2026"], "trimestral": ["2011Q4", "2026Q3"]},
+    "pi_star": 0.05,
+    "start_suggested": "1990",
+    "alpha_suggested": 0.489,
+    "kalman_phillips": False,
+    "default_dataset": "anual",
+    "sources": "Banco Mundial WDI; FMI WEO oct-2026; Penn World Table 11.0; INE Bolivia "
+               "(PIB trimestral, año de referencia 2017)",
+    "origin": "download",
+}
 UA = "model-viewer-data-fetch/1.0"
 
 WB_URL = "https://api.worldbank.org/v2/country/BOL/indicator/{}?format=json&per_page=200&date=1960:2026"
@@ -113,11 +143,13 @@ def download(date: str | None = None) -> Path:
     return base
 
 
-def latest_raw() -> Path:
-    dirs = sorted(d for d in RAW.glob("????-??-??") if (d / "manifest.json").is_file())
-    if not dirs:
-        raise FileNotFoundError("No hay descargas: ejecuta primero 'download'")
-    return dirs[-1]
+def latest_raw(base: Path | None = None) -> Path:
+    """Descarga más reciente de ``base``; por defecto, de RAW y, si está vacía, de RAW_FROZEN."""
+    for d in ([base] if base else [RAW, RAW_FROZEN]):
+        dirs = sorted(x for x in d.glob("????-??-??") if (x / "manifest.json").is_file())
+        if dirs:
+            return dirs[-1]
+    raise FileNotFoundError("No hay descargas: ejecuta primero 'download'")
 
 
 # --------------------------------------------------------------------------- lectura
@@ -134,21 +166,26 @@ def wb_updated(raw: Path) -> str:
     return str(d[0].get("lastupdated", "?"))
 
 
-def read_imf(raw: Path, ind: str) -> dict[int, float]:
+def read_imf(raw: Path, ind: str, iso3: str = ISO3) -> dict[int, float]:
     d = json.loads((raw / "imf" / f"{ind}.json").read_text(encoding="utf-8"))
-    vals = d.get("values", {}).get(ind, {}).get("BOL", {})
+    vals = d.get("values", {}).get(ind, {}).get(iso3, {})
     return {int(k): float(v) for k, v in vals.items() if v is not None}
 
 
-def read_pwt(raw: Path) -> dict[int, dict]:
+def read_pwt(raw: Path, iso3: str = ISO3, path: Path | None = None) -> dict[int, dict]:
+    """Filas de un país de la PWT 11.0. ``path``: el xlsx, o el extracto JSON de la caché
+    compartida (D-31: {ISO3: {año: {variable: valor}}}, que se lee en milisegundos)."""
+    if path is not None and path.suffix == ".json":
+        d = json.loads(path.read_text(encoding="utf-8")).get(iso3, {})
+        return {int(y): v for y, v in d.items()}
     import openpyxl
-    wb = openpyxl.load_workbook(raw / "pwt" / "pwt110.xlsx", read_only=True, data_only=True)
+    wb = openpyxl.load_workbook(path or raw / "pwt" / "pwt110.xlsx", read_only=True, data_only=True)
     it = wb["Data"].iter_rows(values_only=True)
     hdr = next(it)
     ix = {h: k for k, h in enumerate(hdr)}
     out = {}
     for r in it:
-        if r[ix["countrycode"]] == "BOL":
+        if r[ix["countrycode"]] == iso3:
             out[int(r[ix["year"]])] = {k: r[ix[k]] for k in ("rnna", "emp", "labsh", "delta",
                                                             "rtfpna", "rgdpna")}
     wb.close()
@@ -202,6 +239,16 @@ def _write_csv(path: Path, header: list[str], columns: list[str], rows: list[lis
 
 
 def build_annual(raw: Path, projections: bool) -> str:
+    t = annual_table(raw, projections)
+    return _write_csv(None, annual_header(raw, projections, t), t["cols"], t["rows"])
+
+
+def annual_table(raw: Path, projections: bool, iso3: str = ISO3,
+                 pwt_path: Path | None = None) -> dict:
+    """Filas de la serie anual a partir de una descarga (WDI, WEO, PWT). La usan Bolivia y
+    engine/tools/fetch_country.py (D-31); con Bolivia, todas las series existen. Para otros
+    países, lo que falta queda vacío: sin FBKF suficiente no hay K; sin δ de la PWT se usa
+    δ = 0,05 (supuesto del paper); sin REER no hay q; sin PWT no hay α sugerido."""
     gdp = read_wb(raw, "NY.GDP.MKTP.KN")
     gfcf = read_wb(raw, "NE.GDI.FTOT.KN")
     cpi = read_wb(raw, "FP.CPI.TOTL.ZG")
@@ -219,18 +266,21 @@ def build_annual(raw: Path, projections: bool) -> str:
                                             ("IM", "NE.IMP.GNFS.KN"))}
     reer = read_wb(raw, "PX.REX.REER")
     # q del modelo: sube = depreciación real (D-04); el REER del WDI sube con la apreciación
-    reer_mean = float(np.mean([math.log(v) for y, v in reer.items() if 1990 <= y <= 2025]))
-    weo_g, weo_pi = read_imf(raw, "NGDP_RPCH"), read_imf(raw, "PCPIPCH")
-    pwt = read_pwt(raw)
+    reer_sel = [math.log(v) for y, v in reer.items() if 1990 <= y <= 2025]
+    reer_mean = float(np.mean(reer_sel)) if reer_sel else 0.0
+    weo_g, weo_pi = read_imf(raw, "NGDP_RPCH", iso3), read_imf(raw, "PCPIPCH", iso3)
+    pwt = read_pwt(raw, iso3, pwt_path)
 
     years = sorted(gdp)
     last_obs = years[-1]
     # capital por inventario permanente con la FBKF del WDI y la δ de PWT (D-24)
     inv_years = sorted(gfcf)
     pwt_delta = {y: pwt[y]["delta"] for y in pwt if pwt[y]["delta"] is not None}
-    last_d = pwt_delta[max(pwt_delta)]
-    delta = {y: pwt_delta.get(y, last_d) for y in range(inv_years[0], inv_years[-1] + 1)}
-    K = perpetual_inventory(gfcf, delta, inv_years)
+    last_d = pwt_delta[max(pwt_delta)] if pwt_delta else 0.05
+    K = {}
+    if len(inv_years) >= 11 and inv_years[-1] - inv_years[0] == len(inv_years) - 1:
+        delta = {y: pwt_delta.get(y, last_d) for y in range(inv_years[0], inv_years[-1] + 1)}
+        K = perpetual_inventory(gfcf, delta, inv_years)
     tt_mean = float(np.mean([math.log(v) for v in tt.values()])) if tt else 0.0
 
     all_years = list(years)
@@ -271,7 +321,13 @@ def build_annual(raw: Path, projections: bool) -> str:
             reer_mean - math.log(reer[y]) if y in reer else None,
         ])
     labsh = [pwt[y]["labsh"] for y in pwt if y >= 1990 and pwt[y]["labsh"] is not None]
-    alpha = 1 - float(np.mean(labsh))
+    alpha = 1 - float(np.mean(labsh)) if labsh else None
+    return {"cols": cols, "rows": rows, "proj": proj, "alpha": alpha, "years": all_years,
+            "pi": cpi, "weo_pi": weo_pi, "fx": fx, "has_pwt": bool(pwt), "has_K": bool(K)}
+
+
+def annual_header(raw: Path, projections: bool, t: dict) -> list[str]:
+    proj, alpha = t["proj"], t["alpha"]
     manifest = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))
     header = [
         "# titulo: Bolivia — datos anuales para el PIB potencial"
@@ -306,7 +362,7 @@ def build_annual(raw: Path, projections: bool) -> str:
                       "oct-2026 y pi es la inflación del WEO; Y_proyeccion = 1 en esos años. "
                       "Sirven para reducir el sesgo de final de muestra del HP; NO son datos "
                       "observados.")
-    return _write_csv(None, header, cols, rows)
+    return header
 
 
 def build_quarterly(raw: Path) -> str:
@@ -335,26 +391,41 @@ def build_quarterly(raw: Path) -> str:
 
 
 OUTPUTS = {
-    "bolivia_anual.csv": lambda raw: build_annual(raw, projections=False),
-    "bolivia_anual_con_proyecciones.csv": lambda raw: build_annual(raw, projections=True),
-    "bolivia_trimestral.csv": build_quarterly,
+    "anual.csv": lambda raw: build_annual(raw, projections=False),
+    "anual_con_proyecciones.csv": lambda raw: build_annual(raw, projections=True),
+    "trimestral.csv": build_quarterly,
 }
 
 
+def country_meta(raw: Path) -> dict:
+    date = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))["date"]
+    return {**BOLIVIA_META, "downloaded": date}
+
+
 def build(check: bool = False, raw: Path | None = None) -> int:
+    """Construye (o comprueba) el paquete BOL. Conserva calibration.json y validation.json."""
     raw = raw or latest_raw()
-    bad = 0
-    for name, fn in OUTPUTS.items():
-        text = fn(raw)
-        path = OUT / name
-        if check:
-            same = path.is_file() and path.read_text(encoding="utf-8") == text
+    files = {name: fn(raw) for name, fn in OUTPUTS.items()}
+    meta = country_meta(raw)
+    exists = registry.exists(ISO3)
+    if check:
+        bad = 0
+        d = registry.country_dir(ISO3)
+        want = {**files, "country.json": json.dumps(meta, ensure_ascii=False, indent=1) + "\n"}
+        for name, text in want.items():
+            same = exists and (d / name).is_file() and (d / name).read_text(encoding="utf-8") == text
             print(f"  {name}: {'al día' if same else 'DESACTUALIZADO'}")
             bad += not same
-        else:
-            path.write_text(text, encoding="utf-8")
-            print(f"  escrito data/bolivia/{name} ({text.count(chr(10))} líneas)")
-    return 1 if bad else 0
+        return 1 if bad else 0
+    if exists:
+        d = registry.country_dir(ISO3)
+        for keep in ("calibration.json", "validation.json"):
+            if (d / keep).is_file():
+                files[keep] = (d / keep).read_text(encoding="utf-8")
+    path = registry.write_country(ISO3, meta, files, replace=True)
+    for name, text in files.items():
+        print(f"  escrito {path.name}/{name} ({text.count(chr(10))} líneas)")
+    return 0
 
 
 def main(argv=None) -> int:

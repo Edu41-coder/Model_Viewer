@@ -154,7 +154,7 @@ http://localhost/Model_Viewer/
 | `py` no se reconoce | Cierra y abre PowerShell, o usa la ruta completa: `"$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"`. |
 | La página muestra el código PHP o un listado de ficheros | Apache no está en marcha, o el proyecto no está dentro de `C:\xampp\htdocs`. |
 | Error 403 en `engine/`, `data/`, `docs/`… | Es lo esperado: el `.htaccess` protege esas carpetas. |
-| Faltan los Excel de Tanner o `data/bolivia/raw/` | Si no se subieron al repositorio, la aplicación funciona igual: las calibraciones ya están en `engine/calibrations/*.json`. Solo fallan los tests y herramientas que releen esas fuentes (`extract_calibration --check`, reconstrucción de los datos de Bolivia). |
+| Faltan los Excel de Tanner o `tests/fixtures/bolivia_raw/` | Si no se subieron al repositorio, la aplicación funciona igual: las calibraciones ya están en `engine/calibrations/*.json`. Solo fallan los tests y herramientas que releen esas fuentes (`extract_calibration --check`, reconstrucción de los datos de Bolivia). |
 
 ---
 

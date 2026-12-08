@@ -1,0 +1,198 @@
+{
+ "ok": true,
+ "counts": {
+  "error": 0,
+  "warning": 3,
+  "info": 4
+ },
+ "items": [
+  {
+   "level": "info",
+   "stage": "plausibilidad",
+   "code": "projections",
+   "message": "Contiene 6 periodos PROYECTADOS (no observados)",
+   "file": "anual_con_proyecciones.csv",
+   "periods": [
+    "2026",
+    "2027",
+    "2028",
+    "2029",
+    "2030",
+    "2031"
+   ]
+  },
+  {
+   "level": "warning",
+   "stage": "plausibilidad",
+   "code": "growth_outlier",
+   "message": "Variaciones del PIB mayores del 15% en un periodo",
+   "file": "trimestral.csv",
+   "column": "Y",
+   "periods": [
+    "2020Q2",
+    "2020Q3"
+   ],
+   "hint": "¿Cambio de base o de unidades sin empalmar? Si es real (crisis, guerra), márcalo como ruptura."
+  },
+  {
+   "level": "warning",
+   "stage": "plausibilidad",
+   "code": "short_sample",
+   "message": "Solo 34 periodos con PIB: los filtros necesitan al menos 40",
+   "file": "trimestral.csv"
+  },
+  {
+   "level": "info",
+   "stage": "plausibilidad",
+   "code": "production_missing",
+   "message": "Sin empleo (L) y capital (K) o inversión (I) no se puede usar la función de producción",
+   "file": "trimestral.csv"
+  },
+  {
+   "level": "warning",
+   "stage": "plausibilidad",
+   "code": "kalman_short",
+   "message": "Solo 34 periodos: el filtro de Kalman es poco fiable con menos de 40",
+   "file": "trimestral.csv"
+  },
+  {
+   "level": "info",
+   "stage": "plausibilidad",
+   "code": "route_b_missing",
+   "message": "La vía B (inversión del modelo) necesita inflación (pi) y tasa de interés (i)",
+   "file": "trimestral.csv"
+  },
+  {
+   "level": "info",
+   "stage": "modelo",
+   "code": "no_calibration",
+   "message": "Sin calibración propia: las restricciones del modelo se comprobarán si generas el preset del país"
+  }
+ ],
+ "datasets": {
+  "anual": {
+   "frequency": "anual",
+   "n": 66,
+   "first": "1960",
+   "last": "2025",
+   "observed": 66,
+   "columns": [
+    "C",
+    "G",
+    "I",
+    "IM",
+    "Itot",
+    "K",
+    "K_pwt",
+    "L",
+    "L_pwt",
+    "S",
+    "X",
+    "Y",
+    "Y_proyeccion",
+    "c_ratio",
+    "delta_pwt",
+    "g_ratio",
+    "i",
+    "i_pasiva",
+    "im_ratio",
+    "inv_ratio",
+    "labsh_pwt",
+    "ln_tt",
+    "pi",
+    "q",
+    "u",
+    "x_ratio"
+   ],
+   "methods": {
+    "filtros": true,
+    "production": true,
+    "kalman": true,
+    "kalman_phillips": true,
+    "route_B": true
+   }
+  },
+  "anual_con_proyecciones": {
+   "frequency": "anual",
+   "n": 72,
+   "first": "1960",
+   "last": "2031",
+   "observed": 66,
+   "columns": [
+    "C",
+    "G",
+    "I",
+    "IM",
+    "Itot",
+    "K",
+    "K_pwt",
+    "L",
+    "L_pwt",
+    "S",
+    "X",
+    "Y",
+    "Y_proyeccion",
+    "c_ratio",
+    "delta_pwt",
+    "g_ratio",
+    "i",
+    "i_pasiva",
+    "im_ratio",
+    "inv_ratio",
+    "labsh_pwt",
+    "ln_tt",
+    "pi",
+    "q",
+    "u",
+    "x_ratio"
+   ],
+   "methods": {
+    "filtros": true,
+    "production": true,
+    "kalman": true,
+    "kalman_phillips": true,
+    "route_B": true
+   }
+  },
+  "trimestral": {
+   "frequency": "trimestral",
+   "n": 34,
+   "first": "2017Q1",
+   "last": "2025Q2",
+   "observed": 34,
+   "columns": [
+    "Y",
+    "Y_nsa"
+   ],
+   "methods": {
+    "filtros": false,
+    "production": false,
+    "kalman": false,
+    "kalman_phillips": false,
+    "route_B": false
+   }
+  }
+ },
+ "model": {
+  "anual": {
+   "hp": {
+    "gap_last": -0.03463322975434846,
+    "gap_max_abs": 0.09757387854721145,
+    "Y_P_last": 341189.15561614616,
+    "last_period": "2025"
+   },
+   "loglinear": {
+    "gap_last": -0.13550314808999697,
+    "gap_max_abs": 0.13550314808999697,
+    "Y_P_last": 380999.2742857192,
+    "last_period": "2025"
+   },
+   "production": {
+    "gap_last": -0.013461844835597203,
+    "gap_max_abs": 0.12117702789717022,
+    "Y_P_last": 333867.14084577025,
+    "last_period": "2025"
+   }
+  }
+ }
+}

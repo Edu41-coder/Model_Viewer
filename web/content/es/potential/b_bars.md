@@ -25,3 +25,9 @@ $$gap=\frac{\frac{i-\rho\,i_{t-1}-r^{DISC}}{1-\rho}-\bar r-\pi^e-\beta_\pi(\pi-\
 Se recomienda la vía C (D-25).
 
 Si no hay dato de $\pi^e$, se usan **expectativas adaptativas**: la inflación del año anterior.
+
+**Qué tasa es $i$ (D-32).** En los datos de un país, $i$ y su valor del año anterior $i_{t-1}$ salen de la misma serie con la que se calibró $\bar r$ («Tasa para r̄» al importar o en «Gestionar países»):
+- tasa de política monetaria, pasiva o activa;
+- si se eligió «automática», «implícita» o «manual», la serie de mercado que toma la opción automática.
+
+Así, Taylor e IS comparan $i-\pi$ con un $\bar r$ medido con la misma tasa. Bolivia usa la tasa activa (D-25). Si ese año falta el dato, se usa la siguiente serie disponible y se avisa. Un valor de $i$ escrito a mano siempre manda.

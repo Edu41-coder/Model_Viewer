@@ -12,7 +12,7 @@ Para empezar desde cero, pulsa **«Restablecer»** en la barra superior antes de
 ## T0. Arranque
 
 - [ ] La aplicación abre en `http://localhost/Model_Viewer/web/` sin mensajes de error.
-- [ ] La barra superior muestra Sección, Paneles (1–4), Preset, Unidades y los botones de informe, exportación y ayuda.
+- [ ] La barra superior muestra Sección, Paneles (1–4), País (con «Importar…» y «Gestionar…»), Preset, Unidades y los botones de informe, exportación y ayuda.
 - [ ] La barra lateral muestra «Escenarios y shocks» y los grupos de parámetros.
 - [ ] Opcional: abre la consola del navegador (F12). No debe haber errores en rojo durante todo el recorrido.
 
@@ -134,7 +134,7 @@ Preset **Macronia**; sección **Abierta**; régimen **Flexible**.
 
 Preset **Bolivia 2025**; sección **PIB potencial**.
 
-- [ ] **Vía C** con datos `bolivia/bolivia_anual` y el inicio vacío (se usa el sugerido, 1990). Pulsa «Calcular» (el Kalman tarda unos segundos). En 2025, el potencial de cada método es:
+- [ ] **Vía C** con los datos anuales de Bolivia (`countries/BOL/anual`) y el inicio vacío (se usa el sugerido, 1990). Pulsa «Calcular» (el Kalman tarda unos segundos). En 2025, el potencial de cada método es:
   - filtro HP ≈ 341 200;
   - función de producción ≈ 333 900;
   - Kalman ≈ 337 700.
@@ -142,7 +142,7 @@ Preset **Bolivia 2025**; sección **PIB potencial**.
   La mediana de los tres, 337 669, es la Y^P del preset.
 - [ ] Las franjas de **ruptura estructural** (2012 y 2026) aparecen en «PIB observado y potencial», con su aviso.
 - [ ] **Sensibilidad a λ (HP)** dibuja varias curvas de gap.
-- [ ] Elige un conjunto **sintético** (`samples/synthetic_bolivia_like`): aparece la franja roja «DATOS SINTÉTICOS — no son datos reales de Bolivia».
+- [ ] Elige un conjunto **sintético** (`samples/synthetic_bolivia_like`): aparece la franja roja «DATOS SINTÉTICOS — no son datos reales de ningún país».
 - [ ] **Vía B** (año 2024): se ven tres barras de gap (Phillips, Taylor e IS) y el Y^P implícito de cada una.
 - [ ] **Vía A** con el preset **Paper — economía abierta**: Y^P = 18,334.
 - [ ] Pulsa **«Usar»** en la fila de un método (gráfico «C · Tabla y «Usar este Y^P»»; por ejemplo, HP). En la tabla de resultados de la sección Abierta cambian los niveles (Y, C…) y no los porcentajes. Luego restablece.
@@ -187,11 +187,47 @@ Preset **Paper — economía abierta**, 2 paneles: IS/RR y Tabla de resultados.
 - [ ] **«Manual de usuario»** abre el manual.
 - [ ] **«Notas sobre el paper»** abre el índice y las notas, de la 1 a la 15.
 - [ ] **«Lista de errores»** abre la lista exhaustiva (partes A a E). Sus enlaces «Decisiones de modelización» y «Errores y correcciones del desarrollo» abren esos registros.
-- [ ] **«Decisiones (D-xx)»** muestra de D-01 a D-30; la dirección `ayuda.html?doc=decisiones#D-15` salta directamente a D-15.
+- [ ] **«Decisiones (D-xx)»** muestra de D-01 a D-33; la dirección `ayuda.html?doc=decisiones#D-15` salta directamente a D-15.
 
 ---
 
-## T13. Pruebas automáticas (opcional, en la terminal)
+## T13. Datos de otros países (requiere Python; la descarga, conexión a internet)
+
+Empieza con Bolivia como único país guardado.
+
+- [ ] **«Gestionar…»** lista Bolivia con su calibración y el espacio que ocupa. **«Exportar»** descarga `pais_BOL_<fecha>.zip`: guárdalo, sirve para restaurarla al final.
+- [ ] **«Importar…» → «Subir CSV»:** descarga la plantilla, sustituye todas las comas por «;» (como guarda Excel en español) y súbela con el código **TST**. Tras «Subir y verificar» y «Verificar», el paso 3 muestra «✖ Hay errores» y «Siguiente →» está desactivado. Pulsa «Cancelar».
+- [ ] **«Importar…» → «Descargar por código ISO3»** con **PER**. El paso 2 muestra los valores del modelo con sus sugerencias (moneda, tipo de cambio nominal, α, año de inicio, π*…), y «Tasa para r̄» = «Automática», con la sugerencia «la tasa de política del BIS (2004–2025)».
+- [ ] Pulsa «Verificar»: el paso 3 dice «✔ Sin errores», con avisos. Pulsa **«Comprobar con una calibración de prueba»** (≈ 10 s). Aparece la tabla **«Tasa para r̄»** con seis opciones. Con datos de diciembre de 2026:
+
+  | Opción | r̄ | Años | ψ de largo plazo |
+  |---|---|---|---|
+  | Automática → tasa de política (marcada) | ≈ 0,6 % | 20 | ≈ 0,41 |
+  | Pasiva | ≈ 0,5 % | 17 | ≈ 0,42 |
+  | Activa | ≈ 14,2 % | 17 | ≈ 0,11 |
+  | Implícita | ≈ 4,9 % | ec. 45 | ≈ 0,22 (= la observada) |
+
+  Entre los avisos está el de ψ (≈ 0,41 frente a ≈ 0,22 observada), con la pista de la tasa implícita.
+- [ ] Marca **«Implícita por la inversión observada»** y pulsa **«Usar la opción marcada y recalibrar»**. La tabla marca ahora la implícita y el aviso de ψ desaparece.
+- [ ] El paso 4 lista Bolivia con «Guardar» marcado por defecto. Déjalo así.
+- [ ] El paso 5 guarda con calibración. Tras «Cerrar y recargar»:
+  - «País» muestra Perú;
+  - el preset es «Perú … (calibración propia, D-31)»;
+  - la sección 5 usa `countries/PER/anual`.
+- [ ] **«Gestionar…» → «Recalibrar…»** en Perú muestra la tabla con la implícita marcada. Elige **«Tasa activa»** y pulsa «Recalibrar»: el mensaje indica r̄ ≈ 14,2 %. Vuelve a dejar la implícita.
+- [ ] En **Bolivia**, «Recalibrar…» marca la **tasa activa**. Su opción «Tasa de política» está desactivada (el BIS no la publica) y «Automática» apunta a la pasiva. Pulsa «Cancelar».
+- [ ] Sección **PIB potencial**, **vía B** con los datos de Perú (2024): el pie dice «i (tasa de política monetaria (BIS), D-32) = …» y aparece el aviso informativo correspondiente. Con Bolivia, el pie dice solo «i = …».
+- [ ] **«País» → Bolivia:** la aplicación pregunta si se carga también su calibración. Al aceptar, el preset pasa a «Bolivia 2025».
+- [ ] **«Gestionar…» → «Borrar»** en Perú pide confirmación. Después, Perú desaparece del selector y de la lista de presets.
+- [ ] **Opcional, con el zip del primer paso:** borra Bolivia en «Gestionar…».
+  - La sección 5 muestra «No hay ningún país cargado», con «Importar un país…», y solo ofrece los datos sintéticos.
+  - Las secciones 1–4 siguen con los presets del paper.
+
+  Para restaurarla: «Importar…» → «Restaurar una copia (zip)» con el fichero exportado → «Guardar». Bolivia vuelve con su preset «Bolivia 2025».
+
+---
+
+## T14. Pruebas automáticas (opcional, en la terminal)
 
 Desde la carpeta del proyecto:
 
@@ -201,6 +237,8 @@ Desde la carpeta del proyecto:
 | Paridad JS ↔ Python | `web/tests/parity.html` | «PARIDAD OK» |
 | Catálogo de gráficos | `web/tests/ui_catalog.html` | «CATALOGO OK» |
 | Exportaciones | `web/tests/export_test.html` | «EXPORT OK» |
+| Países (D-31) | `web/tests/countries_test.html` (borra y restaura Bolivia; con `?skipdelete=1` no la toca) | «PAISES OK» |
+| Datos y calibración de Bolivia | `.venv/bin/python -m engine.tools.fetch_bolivia build --check` y `.venv/bin/python -m engine.tools.calibrate_bolivia --check` | «al día» |
 | Rendimiento | `web/tests/perf.html` (en un navegador normal; tarda unos minutos) | «RENDIMIENTO OK»: cálculo < 16 ms por panel |
 | Calibraciones | `.venv/bin/python -m engine.tools.extract_calibration --check` | «Calibraciones al día.» |
 

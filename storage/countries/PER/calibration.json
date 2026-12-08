@@ -1,0 +1,299 @@
+{
+ "schema_version": 1,
+ "id": "country_per",
+ "label": "Perú 2025 (calibración propia, D-31)",
+ "mode": "flexible",
+ "labor_mode": "wage_equalization",
+ "country": {
+  "iso3": "PER",
+  "name": "Perú",
+  "units": "millones de S/ de 2007",
+  "S_nominal": 3.5671
+ },
+ "notes": "Calibración de Perú: largo plazo con datos (WDI, PWT 11.0), Y^P = potencial estimado (sección 5), corto plazo estimado por MCO 1995–2025 con restricciones de signo; los valores no estimables o rechazados son los del paper. Generado por engine/countries/calibrate.py (D-31).",
+ "data": {
+  "dataset": "countries/PER/anual",
+  "fecha_descarga": "2026-12-08",
+  "estimation_sample": [
+   1995,
+   2025
+  ],
+  "long_run_sample": [
+   2011,
+   2025
+  ]
+ },
+ "estimation": {
+  "consumo": {
+   "n": 31,
+   "r2": 0.40476474878710933,
+   "const": {
+    "coef": -0.0003308320947607646,
+    "se": 0.004488197969613953,
+    "t": -0.07371156464143687
+   },
+   "gap": {
+    "coef": 0.6443261722000172,
+    "se": 0.14509410032482006,
+    "t": 4.440746872254444
+   }
+  },
+  "importaciones": {
+   "n": 0,
+   "error": "datos insuficientes"
+  },
+  "exportaciones": {
+   "n": 0,
+   "error": "datos insuficientes"
+  },
+  "inversion": {
+   "n": 22,
+   "r2": 0.5553690902739616,
+   "const": {
+    "coef": -0.0040869152083857895,
+    "se": 0.006626607156460298,
+    "t": -0.6167432461122196
+   },
+   "r": {
+    "coef": -0.42944436518319296,
+    "se": 0.40853329333784005,
+    "t": -1.051185722648216
+   },
+   "gap": {
+    "coef": 1.0979221277374427,
+    "se": 0.22558481993248286,
+    "t": 4.86700358679298
+   }
+  },
+  "phillips": {
+   "n": 31,
+   "r2": 0.03382246509450715,
+   "const": {
+    "coef": -0.005601658988708049,
+    "se": 0.005649115885838517,
+    "t": -0.9915992346254686
+   },
+   "gap": {
+    "coef": -0.037207560908500956,
+    "se": 0.17592513228440287,
+    "t": -0.21149656348332724
+   },
+   "dS": {
+    "coef": -0.0984693291340285,
+    "se": 0.10035786655083401,
+    "t": -0.9811819692694552
+   }
+  },
+  "steady_state_psi": 0.41424561712830293,
+  "r_bar_for_data_psi": 0.048946613057656144,
+  "potential_last": {
+   "hp": 601462.2873998315,
+   "production": 595276.9454306697,
+   "kalman": 628192.9335321619
+  },
+  "warnings": [
+   "La inversión de estado estacionario (ψ = 0.414) se aleja de la observada (0.220): r̄, δ o α no son coherentes entre sí. Con la tasa implícita por la inversión (r̄ = 4.9%) cuadraría (D-32).",
+   "5 de 7 parámetros de corto plazo no se pudieron estimar y toman el valor del paper o de Macronia (ver «source»)"
+  ],
+  "r_bar_source": {
+   "requested": "auto",
+   "used": "policy",
+   "series": "policy"
+  },
+  "r_bar_options": {
+   "policy": {
+    "value": 0.006256995829999999,
+    "n": 20,
+    "sample": [
+     2006,
+     2025
+    ],
+    "psi_ss": 0.414245617128303
+   },
+   "deposit": {
+    "value": 0.005234273748411765,
+    "n": 17,
+    "sample": [
+     2006,
+     2022
+    ],
+    "psi_ss": 0.42315448594473326
+   },
+   "lending": {
+    "value": 0.1420973800564706,
+    "n": 17,
+    "sample": [
+     2006,
+     2022
+    ],
+    "psi_ss": 0.10911619318238004
+   },
+   "implied": {
+    "value": 0.048946613057656144,
+    "n": null,
+    "sample": null,
+    "psi_ss": 0.22048457672
+   }
+  }
+ },
+ "params": {
+  "Y_P": {
+   "value": 601462.2873998315,
+   "status": "potential",
+   "source": "Mediana del PIB potencial de 2025 (millones de S/ de 2007): hp 601,462, production 595,277, kalman 628,193; vía C desde 1995, α = 0.546, Kalman con Phillips"
+  },
+  "c_lr": {
+   "value": 0.6301413610666666,
+   "status": "data",
+   "source": "WDI, media 2011–2025 (consumo privado / PIB), paquete de país PER, anual.csv"
+  },
+  "gamma": {
+   "value": 0.12913712709333333,
+   "status": "data",
+   "source": "WDI, media 2011–2025 (consumo del gobierno / PIB), paquete de país PER, anual.csv"
+  },
+  "psi": {
+   "value": 0.22048457672,
+   "status": "data",
+   "source": "WDI, media 2011–2025 (formación bruta de capital / PIB), paquete de país PER, anual.csv"
+  },
+  "x": {
+   "value": 0.26019154332,
+   "status": "data",
+   "source": "WDI, media 2011–2025 (exportaciones / PIB), paquete de país PER, anual.csv"
+  },
+  "nx": {
+   "value": 0.02023693512000005,
+   "status": "data",
+   "source": "D-12: nx = 1 − c − ψ − γ (residual)"
+  },
+  "im": {
+   "value": 0.23995460819999995,
+   "status": "data",
+   "source": "D-12: im = x − nx (el WDI da 0.2400)"
+  },
+  "tau": {
+   "value": 0.12913712709333333,
+   "status": "data",
+   "source": "γ = τ (presupuesto equilibrado, p. 34)"
+  },
+  "tau_cyc": {
+   "value": 0.12913712709333333,
+   "status": "data",
+   "source": "= τ"
+  },
+  "r_bar": {
+   "value": 0.006256995829999999,
+   "status": "data",
+   "source": "Media 2006–2025 de la tasa de política monetaria (BIS) real (i_pol − π; D-32)"
+  },
+  "pi_star": {
+   "value": 0.02,
+   "status": "assumed",
+   "source": "π* del país (country.json; sugerido al importar: inflación del WEO en el último año proyectado)"
+  },
+  "beta_pi": {
+   "value": 1.5,
+   "status": "paper",
+   "source": "Supuesto: regla de Taylor estándar; valor del paper"
+  },
+  "beta_gap": {
+   "value": 0.5,
+   "status": "paper",
+   "source": "Supuesto: valor del paper (ver beta_pi)"
+  },
+  "beta_efp": {
+   "value": 1.0,
+   "status": "paper",
+   "source": "Supuesto: valor del paper; súbelo para representar más defensa del tipo de cambio"
+  },
+  "nu": {
+   "value": 0.03,
+   "status": "paper",
+   "source": "Valor del paper (no hay datos para estimarlo)"
+  },
+  "sigma_cyc": {
+   "value": 0.2601290142850402,
+   "status": "estimated",
+   "source": "MCO de C/Y^P sobre el gap (6b): mpc(1−τ) = 0.6443 (e.t. 0.1451; t = 4.44; n = 31; R² = 0.40); σ_cyc = 1 − b/(1−τ)"
+  },
+  "im_cyc": {
+   "value": 0.3,
+   "status": "paper",
+   "source": "paper: sin datos suficientes para estimarlo (importaciones IM y tipo de cambio real q)"
+  },
+  "eta_im": {
+   "value": -0.4,
+   "status": "paper",
+   "source": "paper: sin datos suficientes para estimarlo (importaciones IM y tipo de cambio real q)"
+  },
+  "eta_x": {
+   "value": 0.4,
+   "status": "paper",
+   "source": "paper: sin datos suficientes para estimarlo (exportaciones X y tipo de cambio real q)"
+  },
+  "phi_Ir": {
+   "value": -0.42944436518319296,
+   "status": "estimated",
+   "source": "MCO de I/Y^P sobre r − r̄ y gap (7): -0.4294 (e.t. 0.4085; t = -1.05; n = 22; R² = 0.56)"
+  },
+  "eta": {
+   "value": 5.0,
+   "status": "macronia",
+   "source": "Hoja Macronia de Tanner (economía emergente): la pendiente de Phillips estimada 1/η = -0.0372 (e.t. 0.1759; t = -0.21; n = 31; R² = 0.03) es plana y no significativa (IC 95 % ≈ [-0.39, 0.31]); η = 5 (pendiente 0,2) es coherente con ella, mientras que el 0,7 del paper (pendiente 1,43) quedaría fuera del intervalo"
+  },
+  "theta": {
+   "value": 0.1,
+   "status": "paper",
+   "source": "paper (reconstruido): el traspaso -0.0985 (e.t. 0.1004; t = -0.98; n = 31; R² = 0.03) no es válido"
+  },
+  "alpha": {
+   "value": 0.546,
+   "status": "data",
+   "source": "1 − participación media del trabajo, PWT 11.0, 1990–2023"
+  },
+  "delta": {
+   "value": 0.04232037640615385,
+   "status": "data",
+   "source": "Media 2011–2023 de la δ de PWT 11.0"
+  },
+  "L": {
+   "value": 18257.87456,
+   "status": "data",
+   "source": "Ocupados 2025 (miles): población activa × (1 − desempleo), WDI"
+  },
+  "P_X": {
+   "value": 1.0,
+   "status": "default",
+   "source": "Normalización"
+  },
+  "A_N": {
+   "value": 1.1930937245957773,
+   "status": "coherent",
+   "source": "D-17: igualación salarial que reproduce Y^P y x"
+  },
+  "A_X": {
+   "value": 0.6743502192376607,
+   "status": "coherent",
+   "source": "D-17: igualación salarial que reproduce Y^P y x"
+  },
+  "L_N": {
+   "value": 13507.330000490636,
+   "status": "coherent",
+   "source": "D-17: igualación salarial que reproduce Y^P y x"
+  },
+  "K_SS": {
+   "value": 5887308.610684151,
+   "status": "coherent",
+   "source": "K de estado estacionario (ec. 45) con estos parámetros"
+  }
+ },
+ "reference": [],
+ "accounts": {
+  "S_prev": {
+   "value": 3.5671,
+   "status": "assumed",
+   "source": "Tipo de cambio nominal del país (country.json, S_nominal)"
+  }
+ }
+}

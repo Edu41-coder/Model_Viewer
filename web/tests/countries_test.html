@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Prueba de países (D-31)</title>
+<style>body{margin:0;font:12px monospace}iframe{width:1400px;height:900px;border:0}</style></head>
+<body><pre id="out">esperando…</pre><iframe id="f"></iframe>
+<script type="module">
+// Solo para pruebas (etapa 13.6, D-31). Recorre la interfaz de países como un usuario:
+//  1. selector «País» con los países guardados;
+//  2. asistente: subir un CSV de un país de prueba (ZZT), completar fuente y unidades, verificar,
+//     decidir sobre los países guardados (conservarlos), guardar con calibración y recargar;
+//  3. el país y su preset aparecen tras recargar; «Gestionar países» lo lista;
+//     D-32: tabla «Tasa para r̄» en la verificación y en «Gestionar» (recalibrar con otra tasa);
+//  4. sin países: se exporta Bolivia, se borra, la sección 5 ofrece «Importar un país…», y se
+//     restaura desde el zip (con su calibración).
+// Deja todo como estaba (borra ZZT, restaura Bolivia y el estado guardado del navegador).
+// Imprime "PAISES OK …" o "PAISES FALLO …". Con ?skipdelete=1 no toca Bolivia.
+const f = document.getElementById("f");
+const out = document.getElementById("out");
+const log = [];
+const errors = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const API = "../api/countries.php";
+const KEY = "model_viewer.state.v1";
+const savedState = localStorage.getItem(KEY);
+const skipDelete = new URLSearchParams(location.search).has("skipdelete");
+
+async function api(req) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error);
+  return d.result;
+}
+function check(cond, what) { if (!cond) throw new Error(what); log.push(`✔ ${what}`); }
+async function until(fn, what, ms = 60000) {
+  const t0 = performance.now();
+  for (;;) {
+    const v = fn();
+    if (v) return v;
+    if (performance.now() - t0 > ms) {
+      const st = f.contentDocument?.querySelector("dialog[open] .wiz-status")?.textContent;
+      throw new Error(`tiempo agotado: ${what}${st ? ` (estado: ${st})` : ""}`);
+    }
+    await wait(200);
+  }
+}
+function load() {
+  return new Promise((res) => {
+    f.onload = () => {
+      const w = f.contentWindow;
+      w.addEventListener("error", (e) => errors.push(`JS: ${e.message} @ ${e.filename}:${e.lineno}\n${e.error?.stack || ""}`));
+      const of = w.fetch.bind(w);
+      w.fetch = async (...a) => {
+        const r = await of(...a);
+        if (String(a[0]).includes("countries.php")) {
+          r.clone().json().then((d) => { if (!d.ok) errors.push(`API: ${String(a[1]?.body).slice(0, 80)} → ${d.error}`); }).catch(() => {});
+        }
+        return r;
+      };
+      w.addEventListener("unhandledrejection", (e) => errors.push(`promesa: ${e.reason?.stack || e.reason}`));
+      const o = w.console.error;
+      w.console.error = (...a) => { errors.push(`console: ${a.map(String).join(" ").slice(0, 200)}`); o.apply(w.console, a); };
+      res(w);
+    };
+    f.src = "../index.php?t=" + Date.now();
+  });
+}
+const click = (root, text) => {
+  const b = [...root.querySelectorAll("button")].find((x) => x.textContent.trim().startsWith(text) && !x.disabled);
+  if (!b) throw new Error(`no hay botón «${text}»`);
+  b.click();
+};
+
+async function run() {
+  await api({ action: "delete", iso3: "ZZT" }).catch(() => {});
+  let w = await load();
+  await wait(1500);
+  const doc = () => f.contentDocument;
+  // 1. selector
+  const sel = await until(() => { const s = doc().querySelector(".country-group select"); return s && !s.disabled && s; }, "selector de país");
+  check([...sel.options].some((o) => o.value === "BOL"), "el selector «País» lista Bolivia");
+
+  // 2. asistente con un CSV
+  w.__mv.openWizard();
+  let dlg = await until(() => doc().querySelector("dialog.country-dlg[open]"), "asistente abierto");
+  click(dlg, "Subir CSV");
+  await wait(100);
+  const csv = await (await fetch("../api/countries.php", { method: "POST", body: JSON.stringify({ action: "template" }) })).json();
+  check(csv.ok && csv.result.csv.includes("periodo,Y"), "plantilla CSV disponible");
+  const text = (await (await fetch("fixtures.php?name=bol_anual")).text());
+  const [iso, name] = dlg.querySelectorAll("input[type=text]");
+  iso.value = "ZZT"; name.value = "Pruebalandia";
+  const file = dlg.querySelector("input[type=file]");
+  const dt = new w.DataTransfer();
+  dt.items.add(new w.File([text], "pruebalandia.csv", { type: "text/csv" }));
+  file.files = dt.files;
+  click(dlg, "Subir y verificar");
+  await until(() => dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("2."), "paso 2 (valores)");
+  check(dlg.textContent.includes("Sugerencia"), "el paso 2 muestra sugerencias");
+  // fuente y unidades (obligatorias)
+  const fs = [...dlg.querySelectorAll("fieldset")].find((x) => x.textContent.includes("Fuente y unidades"));
+  const [fu, un] = fs.querySelectorAll("input[type=text]");
+  fu.value = "Prueba automática (datos de Bolivia)"; un.value = "millones de unidades de prueba";
+  click(dlg, "Verificar");
+  await until(() => dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("3."), "paso 3 (verificación)");
+  check(dlg.querySelector(".val-ok"), "la verificación no tiene errores");
+  // D-32: calibración de prueba y tabla de r̄
+  click(dlg, "Comprobar con una calibración");
+  const tbl = await until(() => dlg.querySelector(".rate-table"), "tabla «Tasa para r̄»", 120000)
+    .catch((e) => { throw new Error(`${e.message} · asistente: ${dlg.textContent.replace(/\s+/g, " ").slice(0, 700)}`); });
+  check(tbl.querySelectorAll("tbody tr").length === 6, "la tabla de r̄ tiene 6 opciones");
+  check(tbl.querySelector("tr.on input").value === "auto", "la opción por defecto es «automática»");
+  check(tbl.textContent.includes("→ tasa pasiva"), "sin tasa de política, «automática» usa la pasiva");
+  tbl.querySelector('input[value="implied"]').checked = true;
+  click(dlg, "Usar la opción marcada");
+  await until(() => dlg.querySelector(".rate-table tr.on input")?.value === "implied", "recalibrado con la implícita", 120000);
+  check(dlg.textContent.includes("(implícita por la inversión observada)"), "la calibración usa la tasa implícita");
+  click(dlg, "Siguiente");
+  await until(() => dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("4."), "paso 4 (países guardados)");
+  check(dlg.textContent.includes("Bolivia"), "el paso 4 ofrece guardar o borrar Bolivia");
+  check(dlg.querySelector('input[type=radio][aria-label="Guardar Bolivia"]').checked, "por defecto se conserva Bolivia");
+  click(dlg, "Siguiente");
+  await until(() => dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("5."), "paso 5 (guardar)");
+  click(dlg, "Guardar");
+  await until(() => dlg.querySelector(".val-ok")?.textContent.includes("guardado"), "guardado", 120000);
+  check(dlg.textContent.includes("country_zzt"), "se generó la calibración (preset country_zzt)");
+  click(dlg, "Cerrar y recargar");
+  await wait(500);
+  w = await until(() => f.contentWindow.__mv && f.contentWindow, "recarga", 30000);
+  await wait(1500);
+  const st = w.__mv.store.get();
+  check(st.country === "ZZT" && st.presetId === "country_zzt", "tras recargar, ZZT es el país y el preset activos");
+  check(st.potential.dataset === "countries/ZZT/anual", "la sección 5 usa los datos de ZZT");
+  check(w.__mv.ctx.presets.country_zzt?.country?.name === "Pruebalandia", "el preset del país lleva su nombre");
+  const sel2 = await until(() => { const s = doc().querySelector(".country-group select"); return s && !s.disabled && s; }, "selector");
+  check(sel2.value === "ZZT", "el selector muestra el país activo");
+
+  // 3. gestionar
+  w.__mv.openManager();
+  dlg = await until(() => doc().querySelector("dialog.country-dlg[open] .countries-table"), "tabla de países");
+  check(dlg.textContent.includes("Pruebalandia") && dlg.textContent.includes("Bolivia"), "«Gestionar países» lista los dos países");
+  // D-32: recalibrar ZZT con la tasa pasiva desde «Gestionar»
+  const mgr = doc().querySelector("dialog.country-dlg[open]");
+  const zrow = [...mgr.querySelectorAll(".countries-table tbody tr")].find((tr) => tr.textContent.includes("Pruebalandia"));
+  click(zrow, "Recalibrar…");
+  const rt = await until(() => mgr.querySelector(".rate-table"), "tabla de r̄ en «Gestionar»", 60000);
+  check(rt.querySelector("tr.on input").value === "implied", "«Gestionar» muestra la opción guardada (implícita)");
+  rt.querySelector('input[value="deposit"]').checked = true;
+  click(mgr.querySelector(".rate-fs"), "Recalibrar");
+  await until(() => mgr.querySelector(".wiz-status")?.textContent.includes("r̄ ="), "recalibración desde «Gestionar»", 120000);
+  const zc = await api({ action: "get", iso3: "ZZT" });
+  check(zc.meta.r_bar_source === "deposit", "ZZT guarda la tasa pasiva en country.json");
+  mgr.close();                                   // hubo cambios: la página se recarga
+  await wait(3000);
+  await wait(300);
+  await api({ action: "delete", iso3: "ZZT" });
+  log.push("✔ ZZT borrado");
+
+  // 4. sin países (Bolivia se exporta, se borra y se restaura)
+  if (!skipDelete) {
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ action: "export", iso3: "BOL" }) });
+    check(r.ok && r.headers.get("Content-Type") === "application/zip", "Bolivia se exporta como zip");
+    const buf = new Uint8Array(await r.arrayBuffer());
+    let bin = ""; for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode(...buf.subarray(i, i + 32768));
+    const zip = btoa(bin);
+    try {
+      await api({ action: "delete", iso3: "BOL" });
+      localStorage.setItem(KEY, savedState || "null");
+      w = await load();
+      await wait(1500);
+      w.__mv.store.update((d) => { d.layout = 1; d.panels[0].section = "potential"; d.panels[0].chart = "c_levels"; });
+      const box = await until(() => doc().querySelector(".no-country"), "aviso «No hay ningún país cargado»", 90000);
+      check(box.textContent.includes("Importar un país"), "sin países, la sección 5 ofrece importar uno");
+      const ids = await until(() => w.__mv.store.get().potential.dataset.startsWith("samples/") && w.__mv.store.get().potential.dataset, "paso a datos sintéticos", 90000);
+      check(ids.startsWith("samples/"), "sin países, la sección 5 pasa a los datos sintéticos");
+    } finally {
+      const d = await api({ action: "upload_package", zip_b64: zip });
+      await api({ action: "save", token: d.token });
+      const L = await api({ action: "list" });
+      check(L.countries.some((c) => c.iso3 === "BOL" && c.has_calibration && c.preset_id === "bolivia"), "Bolivia restaurada desde el zip, con su calibración");
+    }
+  }
+  check(!errors.length, "sin errores de JavaScript");
+}
+
+run().then(() => { out.textContent = `PAISES OK: ${log.length} comprobaciones\n${log.join("\n")}`; })
+  .catch((e) => { out.textContent = `PAISES FALLO: ${e.message}\n${log.join("\n")}\n${errors.join("\n")}`; })
+  .finally(() => { if (savedState !== null) localStorage.setItem(KEY, savedState); else localStorage.removeItem(KEY); });
+</script></body></html>

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -23,7 +24,8 @@ import numpy as np
 from engine.model import analysis as an
 from engine.model.dynamic import shock_profile, simulate
 from engine.model.expanded import solve_open_expanded
-from engine.model.params import CALIBRATIONS, Params, Shocks, load_preset, params_from_preset
+from engine.model.params import (CALIBRATIONS, Params, Shocks, load_preset, params_from_preset,
+                                 preset_ids)
 from engine.model.solver import solve
 from engine.model.steady_state import long_run_closed, long_run_open
 
@@ -222,6 +224,9 @@ def fixtures_steady_state() -> list[Path]:
 
 
 def cmd_fixtures(_args) -> int:
+    # D-31: los fixtures usan la copia congelada de los países (el preset "bolivia" existe
+    # aunque el usuario haya borrado Bolivia en la interfaz)
+    os.environ.setdefault("MV_COUNTRIES_DIR", str(ROOT / "tests" / "fixtures" / "countries"))
     paths = (fixtures_solve() + fixtures_analysis() + fixtures_dynamic() + fixtures_steady_state()
              + fixtures_accounts())
     for p in paths:
@@ -324,6 +329,26 @@ def cmd_potential(_args) -> int:
         return 1
 
 
+def cmd_countries(_args) -> int:
+    """Paquetes de país (D-31, web/api/countries.php). Responde siempre JSON."""
+    from engine.countries.api import ApiError, run
+    from engine.countries.registry import CountryError
+    try:
+        req = json.load(sys.stdin)
+        json.dump({"ok": True, "result": run(req)}, sys.stdout, ensure_ascii=False,
+                  allow_nan=False)
+        return 0
+    except (ApiError, CountryError, KeyError, ValueError) as exc:
+        # errores explicables al usuario (los mensajes están en español)
+        msg = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
+        json.dump({"ok": False, "error": str(msg)}, sys.stdout, ensure_ascii=False)
+        return 1
+    except Exception as exc:  # la petición viene de PHP: responder siempre JSON
+        json.dump({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, sys.stdout,
+                  ensure_ascii=False)
+        return 1
+
+
 def cmd_export(_args) -> int:
     """Exportaciones (etapa 10): Excel, PDF de un gráfico e informe PDF. Responde siempre JSON."""
     from engine.export.api import run
@@ -343,10 +368,8 @@ def cmd_export(_args) -> int:
 
 def cmd_presets(_args) -> int:
     out = []
-    for f in sorted(CALIBRATIONS.glob("*.json")):
-        if f.name == "symbols.json":
-            continue
-        d = json.loads(f.read_text(encoding="utf-8"))
+    for pid in preset_ids():
+        d = load_preset(pid)
         out.append({"id": d["id"], "label": d["label"], "mode": d["mode"]})
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     print()
@@ -358,6 +381,7 @@ def main(argv=None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("fixtures").set_defaults(fn=cmd_fixtures)
     sub.add_parser("solve").set_defaults(fn=cmd_solve)
+    sub.add_parser("countries").set_defaults(fn=cmd_countries)
     sub.add_parser("presets").set_defaults(fn=cmd_presets)
     sub.add_parser("potential").set_defaults(fn=cmd_potential)
     sub.add_parser("export").set_defaults(fn=cmd_export)

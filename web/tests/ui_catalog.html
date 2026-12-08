@@ -16,9 +16,15 @@ async function run() {
   const origErr = w.console.error;
   w.console.error = (...a) => { errors.push(`console: ${a.map(String).join(" ").slice(0, 200)}`); origErr.apply(w.console, a); };
   await wait(1500);
+  // la aplicación puede tardar más en arrancar si el servidor está cargado
+  for (let t = 0; !w.__mv && t < 300; t++) await wait(100);
+  if (!w.__mv) throw new Error("la aplicación no arrancó en 30 s");
   const { store } = w.__mv;
   const { SECTIONS } = await import("../assets/js/ui/panels.js");
-  const presets = ["paper_open", "paper_closed", "macronia_expanded", "bolivia"];
+  // D-31: los presets del paper y los de todos los países guardados (Bolivia, si existe)
+  const boot0 = JSON.parse(f.contentDocument.getElementById("mv-boot").textContent);
+  const presets = ["paper_open", "paper_closed", "macronia_expanded",
+    ...Object.keys(boot0.presets).filter((p) => boot0.presets[p].country)];
   let n = 0;
   for (const preset of presets) {
     store.replace({ ...store.get(), presetId: preset });

@@ -113,17 +113,33 @@ class Shocks:
 _PRESET_ID = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
 
-def preset_ids() -> list[str]:
+def _static_ids() -> list[str]:
     return sorted(f.stem for f in CALIBRATIONS.glob("*.json") if f.stem != "symbols")
 
 
+def _country_presets() -> dict:
+    """Presets de los países guardados (D-31): storage/countries/<ISO3>/calibration.json."""
+    from engine.countries.registry import country_presets
+    static = set(_static_ids())
+    return {k: v for k, v in country_presets().items() if k not in static}
+
+
+def preset_ids() -> list[str]:
+    """Presets fijos (engine/calibrations) más los de los países con calibración."""
+    return _static_ids() + sorted(_country_presets())
+
+
 def load_preset(preset_id: str) -> dict:
-    """Carga un preset. El identificador se valida contra la lista de ficheros existentes
+    """Carga un preset. El identificador se valida contra la lista de presets existentes
     (llega desde la web: no se permite construir rutas arbitrarias)."""
-    if not isinstance(preset_id, str) or not _PRESET_ID.match(preset_id) \
-            or preset_id not in preset_ids():
+    if not isinstance(preset_id, str) or not _PRESET_ID.match(preset_id):
         raise KeyError(f"Preset desconocido: {preset_id!r}")
-    return json.loads((CALIBRATIONS / f"{preset_id}.json").read_text(encoding="utf-8"))
+    if preset_id in _static_ids():
+        return json.loads((CALIBRATIONS / f"{preset_id}.json").read_text(encoding="utf-8"))
+    path = _country_presets().get(preset_id)
+    if path is None:
+        raise KeyError(f"Preset desconocido: {preset_id!r}")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def params_from_preset(preset_id: str, **overrides) -> Params:

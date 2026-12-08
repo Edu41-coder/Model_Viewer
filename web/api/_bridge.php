@@ -14,7 +14,7 @@ ini_set('serialize_precision', '-1');   // decimales más cortos que conservan e
 
 const MV_ROOT = __DIR__ . '/../..';
 const MV_MAX_BODY = 2 * 1024 * 1024;    // 2 MiB
-const MV_ALLOWED_CMDS = ['solve', 'potential', 'export'];
+const MV_ALLOWED_CMDS = ['solve', 'potential', 'export', 'countries'];
 
 function mv_json_response(array $payload, int $status = 200): never
 {

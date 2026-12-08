@@ -16,10 +16,8 @@ export const SCENARIO_STYLES = [
 export const DEEP_OPEN = ["A_N", "A_X", "P_X", "L", "alpha", "tau", "r_bar", "delta", "c_lr", "L_N"];
 export const DEEP_CLOSED = ["A", "rho_time", "tau", "L", "delta", "alpha"];
 
-const CURRENCY = {
-  bolivia: "millones de Bs de 2017",
-  paper_closed: "unidades", paper_open: "unidades", fixed_er: "unidades", macronia_expanded: "unidades",
-};
+/** Unidades de los niveles: las del país (D-31, preset.country.units) o "unidades" (paper). */
+const currencyOf = (preset) => preset?.country?.units || "unidades";
 
 /** Valores del preset: parámetros del modelo, profundos (sección 3) y de las cuentas
  *  satélite (etapa 11, D-30: los que el preset no trae son los de Macronia). */
@@ -62,6 +60,7 @@ export function defaultState(presets, presetId = "paper_open") {
     deep,
     accounts,
     labor_mode: preset.labor_mode || "wage_equalization",
+    country: preset.country?.iso3 ?? null,           // D-31: país activo (sección 5)
     scenarios: scenariosFromPreset(preset),
     activeScenario: 1,
     layout: 1,
@@ -72,14 +71,14 @@ export function defaultState(presets, presetId = "paper_open") {
       { section: "open", chart: "nxq", mode: "flexible", units: {} },
       { section: "potential", chart: "c_levels", mode: "flexible", units: {} },
     ],
-    units: { rates: "pct", flows: "pctYP", rer: "index", currency: CURRENCY[presetId] || "unidades" },
+    units: { rates: "pct", flows: "pctYP", rer: "index", currency: currencyOf(presets[presetId]) },
     dynamic: { T: 16, shock: "ln_tt", kind: "ar1", size: -0.04, start: 1, persistence: 0.6,
                duration: 4, vars: ["gap", "pi", "r", "q"] },
     steady: { param: "A_N", out: "Y" },
     potential: {
-      route: "C", dataset: "bolivia/bolivia_anual", methods: ["hp", "loglinear", "production", "kalman"],
+      route: "C", dataset: "countries/BOL/anual", methods: ["hp", "loglinear", "production", "kalman"],
       hp_lambda: "", alpha: "", start: "", end: "", trend_breaks: "none", kalman_phillips: "auto",
-      b_dataset: "bolivia/bolivia_anual", b_period: "2024", b_mode: "flexible", observed: {},
+      b_dataset: "countries/BOL/anual", b_period: "2024", b_mode: "flexible", observed: {},
       a_param: "L",
     },
   };
@@ -119,7 +118,16 @@ export function sanitize(saved, presets) {
   for (const k of ["units", "dynamic", "steady", "potential"]) {
     out[k] = { ...base[k], ...(saved[k] || {}) };
   }
+  // D-31: los conjuntos "bolivia/bolivia_<x>" pasaron a ser "countries/BOL/<x>"
+  for (const k of ["dataset", "b_dataset"]) {
+    const m = /^bolivia\/bolivia_([a-z_]+)$/.exec(String(out.potential[k]));
+    if (m) out.potential[k] = `countries/BOL/${m[1]}`;
+  }
   out.activeScenario = Math.min(3, Math.max(0, Number(saved.activeScenario) || 0));
+  // D-31: país activo y preset pendiente de aplicar tras recargar
+  if (typeof saved.country === "string" && /^[A-Z]{3}$/.test(saved.country)) out.country = saved.country;
+  else if (saved.country === null) out.country = null;
+  if (typeof saved.pendingPreset === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(saved.pendingPreset)) out.pendingPreset = saved.pendingPreset;
   out.focusedPanel = Math.min(3, Math.max(0, Number(saved.focusedPanel) || 0));
   return out;
 }
@@ -128,6 +136,7 @@ export function createStore(initial) {
   let state = initial;
   const subs = new Set();
   let saveTimer = null;
+  let frozen = false;   // tras saveForReload: la página está a punto de recargarse
   return {
     get: () => state,
     /** update(fn, meta): fn recibe una copia y la modifica o devuelve otra. meta.soft = true
@@ -138,11 +147,19 @@ export function createStore(initial) {
       state = res || draft;
       subs.forEach((f) => f(state, meta));
       clearTimeout(saveTimer);
+      if (frozen) return;
       saveTimer = setTimeout(() => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* lleno o bloqueado */ }
       }, 300);
     },
-    replace(next) { state = next; subs.forEach((f) => f(state, {})); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); },
+    replace(next) { state = next; subs.forEach((f) => f(state, {})); if (!frozen) localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); },
+    /** D-31: guarda el estado con el que arrancará la página tras recargar, sin dibujarlo aquí
+     *  (puede citar un preset que esta página aún no conoce) y sin que un guardado posterior lo pise. */
+    saveForReload(next) {
+      clearTimeout(saveTimer);
+      frozen = true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    },
     subscribe(f) { subs.add(f); return () => subs.delete(f); },
   };
 }

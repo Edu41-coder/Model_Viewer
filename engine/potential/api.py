@@ -78,7 +78,26 @@ def _model_params(req: dict) -> tuple[Params, str]:
     return p, req.get("mode") or load_preset(preset)["mode"]
 
 
+def _rate_series(ds: Dataset) -> tuple[str | None, list[str]]:
+    """D-32: serie de la tasa i para la regla de Taylor. En un paquete de país, la misma que su
+    r̄ (country.json, r_bar_source); en los demás conjuntos, la columna i. Devuelve la serie
+    preferida y el orden de respaldo (si falta el dato de ese periodo)."""
+    from engine.countries import registry
+    from engine.countries.calibrate import R_MARKET, market_series
+    order = list(R_MARKET)                               # política, pasiva, activa
+    c = ds.country
+    if not c:
+        return "lending", ["lending"]
+    try:
+        meta = registry.read_country(c["iso3"])
+    except (ValueError, OSError):
+        return "lending", ["lending"]
+    first = market_series(meta, ds) or "lending"
+    return first, [first] + [k for k in order if k != first]
+
+
 def _obs_from_dataset(ds: Dataset, period: str) -> dict:
+    from engine.countries.calibrate import R_MARKET
     period = period.strip().upper()
     if period not in ds.periods:
         raise KeyError(f"Periodo {period!r} fuera de la serie ({ds.periods[0]}–{ds.periods[-1]})")
@@ -87,8 +106,18 @@ def _obs_from_dataset(ds: Dataset, period: str) -> dict:
     for name in OBS_KEYS:
         if name in ds.columns and math.isfinite(ds.columns[name][k]):
             obs[name] = float(ds.columns[name][k])
-    if "i_prev" not in obs and "i" in ds.columns and k > 0 and math.isfinite(ds.columns["i"][k - 1]):
-        obs["i_prev"] = float(ds.columns["i"][k - 1])
+    # D-32: i (y su valor anterior) de la serie del país; si falta ese periodo, la siguiente
+    want, order = _rate_series(ds)
+    obs.pop("i", None)
+    for key in order:
+        col = ds.columns.get(R_MARKET[key][0])
+        if col is not None and math.isfinite(col[k]):
+            obs["i"] = float(col[k])
+            obs["_i_series"] = {"series": key, "column": R_MARKET[key][0],
+                                "label": R_MARKET[key][1], "preferred": want}
+            if "i_prev" not in obs and k > 0 and math.isfinite(col[k - 1]):
+                obs["i_prev"] = float(col[k - 1])
+            break
     # sin π^e observada: expectativas adaptativas (π del periodo anterior), como en el Kalman
     if "pi_e" not in obs and "pi" in ds.columns and k > 0 and math.isfinite(ds.columns["pi"][k - 1]):
         obs["pi_e"] = float(ds.columns["pi"][k - 1])
@@ -105,8 +134,25 @@ def route_b(req: dict) -> dict:
         obs = {**_obs_from_dataset(ds, req.get("period") or ds.periods[-1]), **obs}
         per_year, source = ds.per_year, ds.describe()
     pi_e_src = obs.pop("_pi_e_source", None)
+    i_src = obs.pop("_i_series", None)
+    if i_src and "i" in (req.get("observed") or {}):
+        i_src = None                                  # i escrito a mano: manda el usuario
     res = invert_model(p, mode, obs)
     res["source"] = source
+    if i_src:
+        res["i_series"] = i_src
+        if i_src["series"] != i_src["preferred"]:
+            from engine.countries.calibrate import R_MARKET
+            res["notices"].append({
+                "code": "i_series_fallback", "severity": "warning", "ref": "D-32",
+                "message": f"La serie no trae la {R_MARKET[i_src['preferred']][1]} en ese "
+                           f"periodo: la regla de Taylor usa la {i_src['label']}."})
+        elif i_src["series"] != "lending":
+            res["notices"].append({
+                "code": "i_series", "severity": "info", "ref": "D-32",
+                "message": f"La tasa i de la regla de Taylor es la {i_src['label']} "
+                           f"(columna {i_src['column']}), la misma que fija r̄ en la "
+                           "calibración del país."})
     if pi_e_src:
         res["notices"].append({"code": "pi_e_adaptive", "severity": "info", "ref": "D-25",
                                "value": obs["pi_e"],

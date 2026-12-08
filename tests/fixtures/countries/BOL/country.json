@@ -1,0 +1,35 @@
+{
+ "schema_version": 1,
+ "iso3": "BOL",
+ "name": "Bolivia",
+ "currency": {
+  "code": "BOB",
+  "symbol": "Bs",
+  "units": "millones de Bs de 2017"
+ },
+ "base_year": 2017,
+ "S_nominal": 12.5,
+ "regime": {
+  "current": "flexible",
+  "since": "2026-06-29",
+  "note": "tipo de cambio fijo a 6,96 Bs/USD desde nov. 2011; régimen flexible desde el 29-jun-2026 (Resolución Ministerial 245/2026 y R. de Directorio del BCB 88/2026); fluctúa entre 12 y 13 Bs/USD (dic. 2026)"
+ },
+ "breaks": {
+  "anual": [
+   "2012",
+   "2026"
+  ],
+  "trimestral": [
+   "2011Q4",
+   "2026Q3"
+  ]
+ },
+ "pi_star": 0.05,
+ "start_suggested": "1990",
+ "alpha_suggested": 0.489,
+ "kalman_phillips": false,
+ "default_dataset": "anual",
+ "sources": "Banco Mundial WDI; FMI WEO oct-2026; Penn World Table 11.0; INE Bolivia (PIB trimestral, año de referencia 2017)",
+ "origin": "download",
+ "downloaded": "2026-12-06"
+}

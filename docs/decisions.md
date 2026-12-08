@@ -209,6 +209,8 @@ En la serie sintética recupera κ = 0,33 (verdad: 0,30) y el gap con una correl
   - Las rupturas del fichero son **ilustrativas**.
 
 ### D-24 · Datos de Bolivia (etapa 6)
+> **Desde la etapa 13 (D-31):** los tres CSV forman el paquete de país `storage/countries/BOL/` (`anual.csv`, `anual_con_proyecciones.csv`, `trimestral.csv` y `country.json`), que el usuario puede borrar. La descarga de diciembre de 2026 está congelada en `tests/fixtures/bolivia_raw/`, y las nuevas van a `storage/cache/raw/BOL/`. `fetch_bolivia build` reconstruye el paquete aunque se haya borrado, y `calibrate_bolivia` (o `calibrate_country BOL`) su calibración (etapa 13.4). Abajo se conservan los nombres originales de los ficheros.
+
 `engine/tools/fetch_bolivia.py` descarga las fuentes en `data/bolivia/raw/<fecha>/`, con una carpeta por fuente y un `manifest.json` con la URL y el SHA-256 de cada fichero. Después construye los CSV de forma determinista: `tests/test_bolivia_data.py` comprueba que se reconstruyen byte a byte.
 
 **Cambio de base del INE.** El INE publica ahora las cuentas nacionales con **año de referencia 2017** (volumen encadenado, SCN 2008), no a precios de 1990 como se preveía.
@@ -252,10 +254,10 @@ En la función de producción, el crecimiento potencial medio desde 1990 es del 
 - los cuadros trimestrales por actividad del INE hasta 2026T2;
 - las series mensuales del BCB (tasas, tipo de cambio desde el 29-jun-2026) y del IPC del INE.
 
-Se pueden añadir como CSV en `data/bolivia/` con el mismo formato de cabecera.
+Se pueden añadir como CSV al paquete de país `BOL` con el mismo formato de cabecera (D-31).
 
 ### D-25 · Preset "bolivia": calibración propia (aprobada por el usuario: "haz lo mejor para la calibración")
-`engine/tools/calibrate_bolivia.py` genera `engine/calibrations/bolivia.json` a partir de `data/bolivia/bolivia_anual.csv`. En el campo `source` de cada parámetro quedan el coeficiente, el error típico, la t y la muestra. Los tests están en `tests/test_bolivia_calibration.py`.
+`engine/tools/calibrate_bolivia.py` genera `engine/calibrations/bolivia.json` a partir de la serie anual de Bolivia (desde D-31, `countries/BOL/anual`). En el campo `source` de cada parámetro quedan el coeficiente, el error típico, la t y la muestra. Los tests están en `tests/test_bolivia_calibration.py`.
 
 **1. Largo plazo, con datos:**
 - ratios medios de 2010–2024 (WDI): c = 0,655, γ = τ = 0,158, ψ = 0,198, x = 0,298;
@@ -394,3 +396,158 @@ $\Phi$ y $\Phi^{-1}$ están implementadas a mano (`normal.py`/`normal.js`: serie
 
 Con shocks no nulos, la transcripción literal coincide con el motor en 8 combinaciones aleatorias. La paridad JS ↔ Python cubre 30 casos (`golden_accounts.json`) con presets y parámetros aleatorios.
 
+
+### D-31 · Datos de otros países: paquetes de país, importación, validación y borrado (etapa 13, aprobada por el usuario, 7-dic-2026)
+El usuario puede cargar los datos de cualquier país, guardarlos o borrarlos, y la aplicación comprueba que sean correctos antes de usarlos. Bolivia deja de ser un caso especial y pasa a ser un país más.
+
+**Paquete de país.** Cada país es una carpeta `storage/countries/<ISO3>/` (fuera de `data/`, que sigue siendo de solo lectura para las hojas Excel y los datos de ejemplo):
+- `country.json`: nombre, ISO3, moneda y año base, `S_nominal`, régimen cambiario y fecha de cambio de régimen, rupturas, π*, año de inicio sugerido, α sugerido, Kalman con o sin Phillips, fuentes y fecha de descarga;
+- `anual.csv` y, opcionalmente, `trimestral.csv`, en el formato de `engine/potential/data.py` (cabecera de metadatos + columna `periodo`);
+- `calibration.json` (opcional): preset para las secciones 1–4;
+- `validation.json`: último informe de verificación.
+
+Los identificadores de conjunto pasan a ser `countries/<ISO3>/<nombre>` y se validan con expresión regular contra la lista de paquetes existentes: nunca se aceptan rutas del usuario. Solo Python escribe en `storage/countries/`.
+
+**Importación (las dos vías, a elección del usuario):**
+1. **Descarga automática por código ISO3:** generalización de `fetch_bolivia` (WDI, WEO, PWT 11.0). Da la serie anual. El fichero de la PWT (5,6 MB, todos los países) se guarda una sola vez en una caché compartida (`storage/cache/`), que se puede vaciar.
+2. **Subida de un CSV** con el formato de la plantilla descargable (series trimestrales o de fuentes nacionales).
+
+Lo importado queda en un área provisional (`storage/countries/_staging/`) hasta que el usuario lo guarda. Un asistente de diálogos pide los valores que el modelo necesita y que los datos no traen (moneda, tipo de cambio nominal, régimen y fecha de cambio, rupturas, π*, inicio, α, Kalman con o sin Phillips), con un valor sugerido a partir de los datos cuando es posible.
+
+**Validación en tres niveles** (informe con errores y avisos explicados en español):
+- **Estructura (bloquea el guardado):** columna `periodo` e `Y` obligatorias, números válidos, periodos consecutivos sin duplicados y de una sola frecuencia, metadatos mínimos, tamaño máximo.
+- **Plausibilidad (avisa):** unidades (tasas en % en lugar de fracción), positividad (Y, K, L, S), participación del trabajo entre 0 y 1, saltos atípicos, huecos interiores, identidad Y = C + I + G + X − IM y suma de ratios, coherencia anual–trimestral, longitud mínima por método y columnas que faltan para cada vía.
+- **Coherencia con el modelo (avisa):** calibración de prueba y restricciones existentes (den < 0, φ_Ir − η_nx < 0, 0 < σ_cyc < 1, Marshall-Lerner, EML), y dispersión de la vía B.
+
+Coherente con la regla general: las restricciones del modelo avisan sin bloquear; solo los errores de estructura impiden guardar.
+
+**Guardar o borrar.** Varios países pueden convivir guardados y se elige el activo con el selector «País». Al importar un país nuevo, un diálogo propone **guardar o borrar** los datos del país actual (con la opción de exportarlos antes en zip). El **borrado es real** (decisión del usuario, para no acumular datos), también para Bolivia, y se confirma antes. «Gestionar países» muestra lo que ocupa cada país.
+
+**Calibración opcional.** Al guardar, el usuario elige si se genera también el preset del país para las secciones 1–4 (generalización de `calibrate_bolivia`, D-25). La lista de presets pasa a ser dinámica: presets fijos del paper + países con calibración.
+
+**Sin países.** Si se borran todos, las secciones 1–4 siguen con los presets del paper y la sección 5 solo dispone de los datos sintéticos (siempre etiquetados como tales), con el aviso «No hay ningún país cargado» y un botón para importar uno.
+
+**Descarga por ISO3 (etapa 13.3, `engine/tools/fetch_country.py`).** Reutiliza las lecturas y la construcción de `fetch_bolivia` (`annual_table`), con lo que los números son idénticos a los de Bolivia para los mismos datos (test). Detalles:
+- WDI y WEO se descargan en paralelo a `storage/cache/raw/<ISO3>/<fecha>/` (≈ 5 s). Se añade el PIB a precios corrientes (NY.GDP.MKTP.CN) para detectar el **año base**: el año en que el PIB en volumen coincide con el corriente (Perú: 2007).
+- La PWT 11.0 se descarga una sola vez y se extrae a `storage/cache/pwt/pwt110_paises.json` (1,8 MB). El xlsx (5,6 MB) se borra: leerlo cuesta ≈ 20 s por país y el extracto se lee al instante. Para Bolivia, el extracto da exactamente lo mismo que el xlsx (test).
+- Lo que falta queda vacío y se lista: sin REER no hay q (Perú); sin FBKF suficiente no hay K; sin δ de la PWT se usa δ = 0,05 (paper).
+- **Valores sugeridos** para el asistente: nombre y moneda en español para una lista de países (si no, el nombre en inglés del WDI); S_nominal = último tipo de cambio oficial del WDI; α = 1 − participación media del trabajo (PWT, 1990–2023); **inicio = 2 años después del último con inflación > 40 %** (criterio de D-24; Perú: 1995); π* = inflación del WEO en el último año proyectado; Kalman con Phillips (como el paper); régimen «flexible», que el usuario debe confirmar.
+- El borrador queda en `storage/countries/_staging/<token>/` (se borra solo al cabo de 24 h). `engine/countries/package.py` copia a las cabeceras de los CSV los valores de `country.json` (rupturas, régimen, inicio, α, Kalman), que es la fuente de verdad.
+- Al borrar un país también se pueden borrar sus descargas (`purge_raw`).
+
+**Calibración por país (etapa 13.4, `engine/countries/calibrate.py`).** Es el método de D-25 con los valores por defecto calculados a partir de los datos: medias de largo plazo de los últimos 15 años con ratios; r̄ de los últimos 20 años con tasa activa; muestra de estimación desde el primer año con función de producción (si no, el primero) hasta el último con consumo; cada regresión usa los años de esa muestra que tienen todos sus datos (mínimo 8). Si falta una serie (p. ej. q en Perú), el parámetro toma el valor del paper con la razón. Con los textos de Bolivia (`calibrate_bolivia.py`, SPEC) se obtiene el mismo JSON byte a byte, y sin ellos los mismos valores (test).
+- La calibración de Bolivia pasa de `engine/calibrations/bolivia.json` a `storage/countries/BOL/calibration.json`: si se borra Bolivia, desaparece también su preset. El id de los demás es `country_<iso3>` y no puede tapar un preset fijo.
+- El modo del preset sigue el régimen de `country.json` (fijo → modo fijo).
+- **Avisos** (`estimation.warnings`, que el validador muestra): r̄ fuera de [−2 %, 8 %] (Perú: 14,2 %, por el diferencial de la tasa activa); ψ de estado estacionario a más del 50 % de la observada; 4 o más parámetros de corto plazo sin estimar.
+
+**API web (etapa 13.5, `web/api/countries.php` → `engine/countries/api.py`).** Una sola entrada con acciones en lista blanca. El flujo del asistente es: `download` o `upload` (borrador con valores sugeridos y validación) → `update` (valores del modelo y líneas `# fuente` y `# unidades` de los CSV) → `validate` (con calibración de prueba si se pide) → `save` (solo sin errores; `replace` para sustituir un país ya guardado, `calibrate` opcional y `delete_current` para borrar el país actual en la misma operación) o `discard`. Otras acciones: `delete` borra el paquete y sus descargas, `export` y `upload_package` sirven de copia de seguridad (zip con solo los nombres de un paquete y sin rutas), y `cache` vacía la caché. Al subir CSV se aceptan BOM y finales de línea de Windows; el nombre de la serie sale de la frecuencia (anual, trimestral, anual_con_proyecciones).
+
+**Interfaz (etapa 13.6, `web/assets/js/ui/countries.js`).** La barra superior tiene el grupo «País:» (selector de los países guardados), «Importar…» y «Gestionar…».
+- **Selector «País».** Al cambiar de país, la sección 5 pasa a la serie por defecto de ese país, y se pregunta si se carga también su calibración en las secciones 1–4 (si la tiene).
+- **Asistente de importación (5 pasos).**
+  1. Origen: código ISO3, CSV (con plantilla descargable) o zip exportado antes.
+  2. Valores del modelo: campos con la sugerencia y su razón, y fuente y unidades de cada CSV, que son obligatorias.
+  3. Verificación: informe de los 3 niveles, con calibración de prueba opcional.
+  4. Países guardados: conservar o borrar cada uno, con exportación previa opcional, y confirmación si se sustituye un país existente.
+  5. Guardar: con o sin calibración, y si se usa el país al cerrar.
+
+  Tras guardar, la página se recarga para incorporar el preset nuevo. El estado pendiente se guarda en `store.pendingPreset`, y un aviso en `sessionStorage` confirma el cambio.
+- **«Gestionar países».** Tabla con Usar, Exportar, (Re)calibrar, Quitar calibración y Borrar (con confirmación), el espacio ocupado y «Vaciar la caché».
+- **Sin países.** La sección 5 muestra el recuadro «No hay ningún país cargado» con el botón «Importar un país…» y pasa a los datos sintéticos.
+- **Cabeceras.** `package.sync_header` solo añade α y Kalman a la serie anual (la trimestral no tiene K ni π). Así, un paquete exportado y reimportado queda idéntico byte a byte (test).
+- **Prueba en el navegador.** `web/tests/countries_test.html` imprime «PAISES OK» y recorre todo como un usuario: sube un CSV de prueba (ZZT), lo guarda con calibración, lo gestiona y lo borra. Después exporta, borra y restaura Bolivia desde el zip. Con `?skipdelete=1` no toca Bolivia.
+
+**Tests independientes del usuario.** Los tests usan una **copia congelada** de los CSV de Bolivia y de su calibración en `tests/fixtures/`, de modo que borrar Bolivia en la interfaz no rompe las pruebas.
+
+### D-32 · Tasa de interés para r̄ en la calibración de otros países (etapa 14, aprobada por el usuario, 8-dic-2026)
+**Problema.** La calibración automática (D-31, 13.4) toma r̄ como la media de la tasa **activa** real (i − π) de los últimos 20 años, igual que Bolivia (D-25). En países con un diferencial bancario alto el resultado no es una tasa neutral. Con los datos de Perú (descarga del 8-dic-2026):
+
+| Serie (tasa real = i − π) | 2006–2025 | 2016–2025 | ψ de estado estacionario (ec. 45) |
+|---|---|---|---|
+| Activa (WDI `FR.INR.LEND`) | 14,2 % | 10,5 % | 0,109 |
+| Pasiva (WDI `FR.INR.DPST`) | 0,5 % | −0,2 % | ≈ 0,43 |
+| Política monetaria (BIS, desde 2003) | 0,6 % | 0,3 % | ≈ 0,41 |
+| Implícita por la inversión observada | 4,9 % | — | 0,220 (= observada) |
+
+La activa subestima el capital de largo plazo a la mitad; la pasiva y la de política lo sobrestiman al doble. La implícita, r̄ = α(1 − τ)δ/ψ − δ (ec. 45 despejada), cuadra la ψ observada, pero no es una tasa de mercado.
+
+**Decisión.**
+- **Nueva fuente: tasa de política monetaria del BIS** (*Central bank policy rates*, flujo `WS_CBPOL`, mensual, fin de periodo; API pública sin clave). Se descarga con el país y se guarda como columna `i_pol` (media anual de los datos mensuales, en fracción). Si el BIS no tiene el país (responde 404: Bolivia, Ecuador y otras economías dolarizadas…), no se añade la columna y la descarga sigue; no es un error. Si el BIS no responde, se anota en el manifest y el asistente lo indica.
+  - Un año cuenta si tiene al menos 6 meses con dato (Perú: la serie empieza en sep-2003, así que el primer año es 2004).
+  - **Zona del euro:** la serie nacional se interrumpe al entrar en el euro (España, en 1999). Desde el año de entrada se usa la tasa del BCE (área `XM` del BIS); la tabla `EURO_JOIN` de `fetch_country.py` da los años.
+  - El código ISO2 que pide el BIS se toma de la propia respuesta del WDI, sin tablas de equivalencias.
+  - Tests sin conexión con la respuesta real del BIS para Perú, congelada en `tests/fixtures/bis_cbpol_PE.csv`.
+- **Elección de la serie en `country.json`** (`r_bar_source`), editable en el asistente y en «(Re)calibrar»:
+  - `auto` (**por defecto en los países nuevos**, opción (a) elegida por el usuario): la tasa de política si tiene al menos 8 años con π en la muestra; si no, la pasiva; si no, la activa; si no hay ninguna, el valor del paper (2 %);
+  - `policy`, `deposit` o `lending`: esa serie;
+  - `implied`: la implícita por la inversión observada (ec. 45);
+  - `manual`: un valor escrito por el usuario (`r_bar_manual`, en fracción).
+- **Compatibilidad: sin el campo, `lending`.** Así Bolivia (D-25) y los países guardados antes de la etapa 14 se calibran exactamente igual. **Bolivia no cambia** (decisión del usuario): su calibración sigue con la tasa activa y su JSON es idéntico byte a byte.
+- **La misma serie en todo el país:**
+  - La **regresión de la inversión** usa la tasa real de la serie elegida. Con `implied` o `manual`, usa la serie de mercado que elegiría `auto`.
+  - La **vía B** (regla de Taylor, sección 5) usa también la tasa nominal de esa serie.
+- **Comparación siempre visible.** El informe de calibración incluye una tabla con el r̄ de cada opción disponible, su muestra y la ψ de estado estacionario que implica. El asistente la muestra junto al selector.
+- **Avisos.** Se mantienen los de r̄ fuera de [−2 %, 8 %] y de ψ alejada de la observada, ahora con el nombre de la serie y una pista: el valor implícito que cuadraría ψ.
+
+**Implementación (14.2).**
+- **Funciones** (`engine/countries/calibrate.py`):
+  - `rate_options` calcula, para cada opción, r̄, el número de años, la muestra y la ψ de estado estacionario, α(1 − τ)δ/(r̄ + δ).
+  - `auto_rate_source` aplica la regla automática.
+- **Texto en el preset:** el informe (`estimation`) guarda `r_bar_source` (opción pedida, opción usada y serie de la regresión) y `r_bar_options`. El origen de r̄ (`params.r_bar.source`) cita la serie y su muestra.
+- **Bolivia:**
+  - Su SPEC lleva `legacy_report`: mientras use la activa, su JSON no incluye la tabla y queda idéntico byte a byte.
+  - Si el usuario cambia su opción en «(Re)calibrar», se calibra con la nueva y con la tabla. Al volver a la activa (quitar el campo), recupera exactamente su JSON (test).
+- **Países nuevos:** se crean con `r_bar_source = "auto"`, tanto por descarga como por CSV. Los campos se editan en el borrador (`update`) y en un país guardado con `{"action": "calibrate", "iso3": …, "r_bar_source": …, "r_bar_manual": …}`, que actualiza `country.json` antes de calibrar.
+- **Validación de `country.json`:** opción válida, `r_bar_manual` obligatorio con `manual` y entre −0,05 y 0,20.
+- **Avisos:** si se pide una serie sin datos, r̄ toma el 2 % del paper y se avisa. Los avisos de r̄ y de ψ añaden el valor implícito que cuadraría la inversión.
+- **Perú (8-dic-2026):**
+  - Con `auto` toma la tasa de política: r̄ = 0,63 % (2006–2025, 20 años), φ_Ir = −0,43 estimado y ψ de estado estacionario 0,414 frente a 0,220 observada (con aviso).
+  - Con `implied`: r̄ = 4,9 %, ψ = 0,220.
+  - Con `lending`: 14,2 %, como antes.
+
+**Interfaz (14.3, `web/assets/js/ui/countries.js`).**
+- **Componente `rateChooser`:** tabla con las seis opciones, cada una con su r̄ real, sus años y su muestra, y la ψ de largo plazo; un botón de opción por fila, la ψ observada y una explicación. «Automática» indica la serie que resuelve, y las opciones sin datos aparecen desactivadas.
+- **Asistente:**
+  - En el paso 2, el campo «Tasa para r̄» y el valor manual.
+  - En el paso 3, tras «Comprobar con una calibración de prueba», la tabla del país con «Usar la opción marcada y recalibrar».
+- **«Gestionar países»:** «Recalibrar…» abre la tabla con la opción guardada (acción `rate_options`) antes de calibrar. Sin calibración guardada, la tabla se calcula sin escribir nada. Si no cambia la opción, no se toca `country.json`; en Bolivia, elegir la activa quita el campo.
+- **Prueba:** `countries_test.html` comprueba la tabla (6 opciones, «automática» → pasiva sin BIS), recalibra con la implícita en el asistente y con la pasiva desde «Gestionar».
+
+**Vía B (14.4, `engine/potential/api.py`).**
+- **Paquetes de país.** `_obs_from_dataset` toma `i` y su valor anterior, `i_{t−1}`, de la serie que da `calibrate.market_series`: la de r̄ si es una tasa de mercado con datos; con `auto`, `implied` o `manual`, la que elige la opción automática en los últimos 20 años con π. Si al país le falta el campo (Bolivia), la activa.
+- **Respaldo y avisos.** Si en ese periodo falta el dato, se usa la siguiente serie con dato (política → pasiva → activa) y se avisa (`i_series_fallback`). Con una serie distinta de la activa se añade un aviso informativo (`i_series`). La respuesta incluye `i_series` y la interfaz rotula el valor de `i`.
+- **Sin cambios.** Si el usuario escribe `i` a mano, manda su valor. Los datos sintéticos y Bolivia dan exactamente lo mismo que antes.
+- **Explicación.** `potential/b_bars.md` lo cuenta.
+
+**Por qué (a) y no la implícita por defecto.** La regla de Taylor (25) y la IS (24) se expresan respecto a r̄. La tasa de política es la que fija el banco central y la más cercana a la tasa neutral que usa el modelo de corto plazo. El descuadre de largo plazo se avisa, y la alternativa implícita queda a un clic.
+
+### D-33 · Datos mensuales, países del euro y aviso de estacionalidad (etapa 15, aprobada por el usuario, 8-dic-2026)
+**Problema.**
+- La aplicación solo entiende periodos anuales (1995) y trimestrales (1995Q1). Un CSV mensual da un error de estructura, aunque las series mensuales (las del BCB, los índices de actividad) son frecuentes.
+- En un país del euro (España, por ejemplo) la política monetaria la fija el BCE para toda la zona: la regla de Taylor nacional no describe su caso, pero el asistente sugiere «flexible».
+- La aplicación no desestacionaliza ni avisa si una serie trimestral está sin ajustar. Si se sube así, el ciclo estimado queda contaminado por la estacionalidad.
+
+**Decisión.**
+- **(a) CSV mensuales → trimestrales al importar.**
+  - **Formatos de periodo:** se aceptan `2015-01`, `2015M01` y `2015M1`.
+  - **Cuándo se agrega:** al subir el fichero, Python lo convierte en una serie trimestral (`engine/countries/monthly.py`). Solo se guarda la trimestral; la mensual original no se guarda, así que la aplicación sigue trabajando con dos frecuencias.
+  - **Reglas por columna:**
+    - Flujos (Y, Y_nsa, C, G, I, Itot, X, IM): **suma** por defecto, porque son flujos del mes. Si la serie es un índice (por ejemplo, un IGAE), el usuario elige **media** en el asistente.
+    - Tasas, inflación, ratios, desviaciones (ln_tt, q, efp, ss), tipo de cambio y empleo: **media**.
+    - Stocks (K): el **último mes** del trimestre.
+    - Columnas desconocidas: media, con aviso.
+  - **Trimestres incompletos:** solo cuentan los trimestres con los 3 meses. Los incompletos quedan vacíos (el último, en curso, se descarta) y se avisa.
+  - **Cabecera:** el CSV resultante lleva `# agregado_de: mensual` y una línea `# agregacion:` con la regla de cada columna. Las rupturas mensuales (2026-07) pasan a su trimestre (2026Q3).
+  - **Asistente:** muestra el resumen de la agregación.
+- **(b) Países del euro.**
+  - **Sugerencias:** si el ISO3 está en `EURO_JOIN`, el asistente sugiere el **régimen fijo**, con la nota «miembro de la zona del euro desde AAAA: política monetaria del BCE», y una **ruptura anual** en el año de entrada. Valen tanto para la descarga como para el CSV.
+  - **Calibración:** su preset sale en modo fijo, el que ya se usa para los regímenes fijos (D-31).
+  - **Lo que no cambia:** el usuario puede dejar «flexible». La tasa para r̄ sigue siendo «automática», que en el euro es la del BCE desde la entrada (D-32).
+  - **Implementación (15.2):** `fetch_country.euro_suggestions(iso3, spans)` da el régimen, las rupturas y los textos. La ruptura se pone solo en las frecuencias cuyos datos cruzan el año de entrada (`AAAA` o `AAAAQ1`). La usan `fetch_country.build` (descarga) y `api._suggest_from_files` (CSV).
+  - **España (descarga del 8-dic-2026):** régimen fijo desde 1999-01-01, ruptura en 1999, S_nominal = 0,885 €/USD. Sin errores de validación. Preset en modo fijo, con r̄ = −0,81 % (BCE, 2006–2025) y aviso de ψ.
+- **(c) Aviso de estacionalidad.**
+  - **Qué se comprueba:** en cada serie trimestral, para Y y los flujos de demanda, se regresa Δln x sobre variables ficticias de trimestre.
+  - **Cuándo se avisa:** si las ficticias explican una parte grande de la varianza y la prueba F es significativa, aparece el aviso «parece sin desestacionalizar», con la pista de subirla ajustada o renombrarla `Y_nsa`.
+  - **Calibración del umbral:** con la serie de Bolivia; su `Y` ajustada no debe avisar y su `Y_nsa`, sí.
+  - **Lo que no hace:** no desestacionaliza (eso queda para la fuente o para el script del país, como el STL de Bolivia).
+  - **Implementación (15.1):** `validate.seasonal_test` y `_seasonality` (`engine/countries/validate.py`), aplicados a Y, C, G, I, Itot, X e IM de las series trimestrales. Aviso si R² ≥ 0,25 y p < 0,01, con al menos 12 variaciones. Con Bolivia: Y ajustada, R² 0,12 y p = 0,30 (sin aviso); Y_nsa, R² 0,36 y p = 0,005 (aviso si se llamara Y). Bolivia sigue con sus 3 avisos de siempre.

@@ -12,7 +12,7 @@ La pantalla tiene tres zonas:
 
 | Zona | Qué contiene |
 |---|---|
-| **Barra superior** | Sección del panel activo, número de paneles (1–4), preset de calibración, unidades, informe PDF / Excel, exportar e importar escenarios, «Restablecer», menú **«Ayuda ▾»** (manual de usuario, manual de test, «Notas sobre el paper», lista de errores, decisiones D-xx y errores del desarrollo) |
+| **Barra superior** | Sección del panel activo, número de paneles (1–4), **«País:»** con «Importar…» y «Gestionar…» (ver §8), preset de calibración, unidades, informe PDF / Excel, exportar e importar escenarios, «Restablecer», menú **«Ayuda ▾»** (manual de usuario, manual de test, «Notas sobre el paper», lista de errores, decisiones D-xx y errores del desarrollo) |
 | **Barra lateral** (izquierda) | Escenarios y sus shocks; parámetros agrupados (largo plazo, hogares y fiscal, inversión, oferta, política monetaria, sector externo, crédito, dinámica); cuentas satélite y riesgo |
 | **Paneles** (derecha) | 1 a 4 gráficos. Cada uno elige su sección, su gráfico, el régimen cambiario y sus unidades |
 
@@ -37,7 +37,7 @@ La pantalla tiene tres zonas:
 2. **Economía cerrada** (Partes II–III, ec. 1–14). Sirve de referencia y para comparar con la abierta.
 3. **Estado estacionario** (Parte V, ec. 36–52). Ratios de largo plazo a partir de los parámetros profundos.
 4. **Dinámica / Macronia** (Apéndice, ec. A1–A6). Trayectorias a lo largo de T periodos, con acelerador y suavizado de tasas.
-5. **PIB potencial** (Bolivia). Tres vías:
+5. **PIB potencial** del país activo (Bolivia de referencia; cualquier país importado, ver §8). Tres vías:
    - A, estructural;
    - B, inversión del modelo para un año;
    - C, estadística con series históricas.
@@ -53,6 +53,7 @@ La pantalla tiene tres zonas:
 | **Tipo de cambio fijo** | Hoja *Main Dashboard* del libro de tipo fijo (valores exactos) |
 | **Macronia** | Modelo ampliado de la hoja MAY2017: acelerador, spread de crédito, consumo sensible a la tasa, cuentas satélite |
 | **Bolivia 2025** | Calibración propia: largo plazo con datos (WDI, PWT 11.0), Y^P estimado, corto plazo por MCO o del paper |
+| **Otros países** («‹País› ‹año› (calibración propia, D-31)») | Mismo método que Bolivia, generado al guardar un país importado (ver §8). Aparecen primero en la lista y desaparecen si se borra el país o su calibración |
 
 Al cambiar de preset se sustituyen los parámetros y los escenarios; la aplicación pide confirmación. Cada deslizador muestra un **distintivo de procedencia** del valor (Excel, reconstruido, paper, estimado, supuesto…). Al pasar el ratón por el distintivo se ve la celda o la fuente exacta.
 
@@ -140,12 +141,14 @@ Las discrepancias encontradas en el paper y en las hojas de Excel, y cómo se re
 Esta sección se calcula en Python, bajo demanda. Se elige la vía y se pulsa **«Calcular»**.
 
 - **A · Estructural.** Y^P = Y^SS a partir de los parámetros profundos (ec. 40 y 46). Muestra Y^P frente a cada parámetro.
-- **B · Inversión del modelo.** A partir de los datos observados de un año, deduce el gap por la curva de Phillips (26), la regla de Taylor (25) y la IS (24); Y^P = Y/(1 + gap). La dispersión entre las tres estimaciones sirve de diagnóstico de la calibración. Los valores se pueden escribir a mano.
+- **B · Inversión del modelo.** A partir de los datos observados de un año, deduce el gap por la curva de Phillips (26), la regla de Taylor (25) y la IS (24); Y^P = Y/(1 + gap). La dispersión entre las tres estimaciones sirve de diagnóstico de la calibración. Los valores se pueden escribir a mano. Con los datos de un país, la tasa i es la misma serie con la que se calibró su r̄ (D-32).
 - **C · Estadística.**
   - Métodos: filtro HP (λ elegible), tendencia lineal y log-lineal, función de producción Cobb-Douglas y filtro de Kalman (con o sin curva de Phillips).
   - Gráficos: PIB observado y potencial, gap por método, sensibilidad a λ y tabla.
-  - **Ruptura estructural:** 2011–2012 (fijación a 6,96 Bs/USD) y 2026 (flotación desde el 29-jun-2026). Los filtros pueden sesgarse cerca de esas fechas.
-  - Los **datos sintéticos** llevan una franja roja: «DATOS SINTÉTICOS — no son datos reales de Bolivia».
+  - **Datos:** los del país activo (selector «País»). Cada país puede tener una serie anual, otra con proyecciones y otra trimestral.
+  - **Ruptura estructural:** las fechas que declara el país. En Bolivia, 2011–2012 (fijación a 6,96 Bs/USD) y 2026 (flotación desde el 29-jun-2026). Los filtros pueden sesgarse cerca de esas fechas.
+  - Los **datos sintéticos** llevan una franja roja: «DATOS SINTÉTICOS — no son datos reales de ningún país».
+  - **Sin países guardados**, la sección muestra «No hay ningún país cargado», con el botón **«Importar un país…»**, y solo ofrece los datos sintéticos.
 
 Cada vía permite llevar su Y^P anual a las secciones 1–4:
 - vía A: **«Usar este Y^P en los modelos»**;
@@ -154,7 +157,46 @@ Cada vía permite llevar su Y^P anual a las secciones 1–4:
 
 ---
 
-## 8. Guardar, exportar e informar
+## 8. Datos de otros países
+
+Cada país es un **paquete** guardado en el servidor: sus series (anual, con proyecciones, trimestral), los valores que el modelo necesita (moneda, tipo de cambio nominal, régimen cambiario, rupturas, π*, α…), el último informe de verificación y, si se pide, su calibración para las secciones 1–4. Puede haber varios guardados a la vez; Bolivia es uno más y también se puede borrar.
+
+- **«País:»** (barra superior) elige el país activo. La sección 5 pasa a sus datos, y la aplicación pregunta si se carga también su calibración en las secciones 1–4.
+- **«Importar…»** abre un asistente de cinco pasos:
+  1. **Origen.** Uno de estos tres:
+     - **Descarga por código ISO3** (p. ej. PER), del Banco Mundial (WDI), el FMI (WEO), la Penn World Table y, si lo tiene, la tasa de política monetaria del BIS (no está para Bolivia ni para las economías dolarizadas). Requiere conexión; la primera vez tarda unos 40 s (se guarda la Penn World Table de todos los países) y después unos 5 s.
+     - **Subir un CSV** con el formato de la **plantilla** (botón para descargarla): columna `periodo` (2015, 2015Q1…) e `Y` obligatorias; tasas en fracción (0,05 = 5 %). Sirve para series trimestrales o de fuentes nacionales.
+     - **Restaurar una copia (zip)** exportada antes con «Exportar».
+  2. **Valores del modelo.** Cada campo trae una **sugerencia** con su motivo. Hay que indicar la **fuente** y las **unidades** de cada CSV. Se puede añadir otra serie. Aquí se elige también la **tasa para r̄** (ver abajo).
+  3. **Verificación.** Informe en tres niveles:
+     - **Errores** (de estructura): impiden guardar. Por ejemplo, faltan `periodo` o `Y`, hay periodos repetidos o números no válidos.
+     - **Avisos de plausibilidad**: tasas en % en vez de fracción, saltos atípicos, huecos, identidad del gasto…
+     - **Avisos de coherencia con el modelo**: restricciones de la calibración de prueba (opcional).
+
+     Arriba, «✔ Sin errores» o «✖ Hay errores». Con errores, «Siguiente →» queda desactivado; los avisos no bloquean: se leen, se corrigen si procede y se sigue. Una tabla indica qué métodos de la sección 5 permite cada serie.
+  4. **Países guardados.** Para cada uno, **conservar** o **borrar** (con la opción de exportarlo antes en zip). Si el país ya existe, se pide confirmación para sustituirlo.
+  5. **Guardar**, con o sin calibración, y elegir si se usa el país al cerrar. La página se recarga con el país nuevo.
+- **«Gestionar…»** lista los países guardados con sus botones: **Usar**, **Exportar** (zip), **(Re)calibrar**, **Quitar calibración** y **Borrar**. El borrado es real, tras confirmación: si se quiere conservar, conviene exportarlo antes. También muestra el espacio ocupado y permite **vaciar la caché** de descargas.
+
+**Calibración de un país.** Usa el mismo método que Bolivia (D-25): el largo plazo, con medias de los datos; Y^P, con la mediana del potencial de los métodos estadísticos; el corto plazo, por MCO cuando hay datos y del paper si no. Avisa si r̄ sale fuera de [−2 %, 8 %], si la ψ del modelo se aleja de la observada o si muchos parámetros vienen del paper. Son valores de partida: conviene revisarlos con los deslizadores.
+
+**Tasa para r̄ (D-32).** r̄ es la tasa de interés real neutral: fija el capital de largo plazo (ec. 45) y es la referencia de la regla de Taylor (25) y de la IS (24). Se calcula como la media de los últimos 20 años de la tasa real (i − π) de la serie elegida:
+
+| Opción | Qué usa |
+|---|---|
+| **Automática** (por defecto en los países nuevos) | La tasa de política si hay al menos 8 años; si no, la pasiva; si no, la activa |
+| **Tasa de política monetaria** | La del banco central (BIS) |
+| **Tasa pasiva** / **Tasa activa** | Las de depósitos y préstamos del WDI. La activa incluye el diferencial bancario y puede salir muy alta (Perú: 14,2 %) |
+| **Implícita por la inversión** | La que cuadra la inversión observada en el largo plazo: r̄ = α(1 − τ)δ/ψ − δ |
+| **Valor manual** | El que escribas, en % |
+
+- **Dónde se elige.** Tras «Comprobar con una calibración de prueba» (paso 3), una tabla compara todas las opciones: r̄, años de datos y la ψ de largo plazo que implica cada una frente a la observada. «Usar la opción marcada y recalibrar» la aplica. En un país guardado, **«Recalibrar…»** de «Gestionar» muestra la misma tabla.
+- **Dónde más se usa.** La misma serie entra en la regresión de la inversión y en la regla de Taylor de la vía B.
+- **Bolivia** sigue con la tasa activa (D-25), salvo que se cambie expresamente.
+
+---
+
+## 9. Guardar, exportar e informar
 
 - **Estado automático.** Parámetros, escenarios, paneles y unidades se guardan en el navegador (localStorage) y se recuperan al volver.
 - **«Exportar escenarios» / «Importar».** Guardan o leen un fichero JSON con parámetros, escenarios y disposición. «Restablecer» vuelve a los valores del preset actual.
@@ -171,7 +213,7 @@ Cada vía permite llevar su Y^P anual a las secciones 1–4:
 
 ---
 
-## 9. Problemas frecuentes
+## 10. Problemas frecuentes
 
 | Síntoma | Solución |
 |---|---|
@@ -180,5 +222,8 @@ Cada vía permite llevar su Y^P anual a las secciones 1–4:
 | Un gráfico no dibuja nada | Mira los avisos del panel. Las cuentas satélite solo existen con tipo **flexible** |
 | La interfaz queda en un estado raro | Pulsa «Restablecer» o borra los datos del sitio en el navegador |
 | El Kalman tarda unos segundos | Es normal: se carga statsmodels (≈ 4 s) |
+| La descarga de un país falla | Comprueba la conexión a internet. Si una fuente no responde, se puede subir el CSV a mano con la plantilla |
+| En el paso 3 del asistente, «Siguiente →» está desactivado | El informe tiene errores («✖ Hay errores»): corrígelos en el CSV o completa la fuente y las unidades en el paso 2 |
+| No aparece ningún país | Se borraron todos: usa «Importar…». Bolivia se reconstruye con `.venv/bin/python -m engine.tools.fetch_bolivia build` y `engine.tools.calibrate_bolivia` |
 
 Para comprobar la aplicación paso a paso, usa el **Manual de test**.

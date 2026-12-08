@@ -236,3 +236,42 @@ dialog.report-dlg .muted { font-size: .82rem; }
 table.data.acc td:not(:first-child) { white-space: nowrap; }
 table.data.acc td:first-child { min-width: 11rem; }
 table.data.acc th:not(:first-child) { min-width: 5.5rem; vertical-align: bottom; }
+
+/* ------------------------------------------------- países (D-31, etapa 13.6) */
+.country-group select { max-width: 13rem; }
+dialog.country-dlg { max-width: min(54rem, 96vw); width: 54rem; max-height: 92vh; overflow: auto; }
+.wiz-steps { display: flex; gap: .3rem; flex-wrap: wrap; margin: 0 0 .7rem; font-size: .8rem; }
+.wiz-steps span { padding: .15rem .5rem; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); }
+.wiz-steps span.on { background: var(--accent); color: #fff; }
+.wiz-steps span.done { background: var(--info-bg); color: var(--info-ink); }
+.wiz-tabs { margin-bottom: .7rem; }
+.wiz-body fieldset { border: 1px solid var(--border); border-radius: var(--radius); margin: .5rem 0; padding: .3rem .7rem .5rem; }
+.wiz-body legend { font-weight: 600; font-size: .9rem; padding: 0 .3rem; }
+.wiz-field { margin: .35rem 0; }
+dialog.country-dlg label { display: inline-block; margin: .15rem .8rem .15rem 0; }
+dialog.country-dlg .wiz-field > label:first-child { display: block; }
+dialog.country-dlg .hint { font-size: .8rem; color: var(--text-secondary); margin: .1rem 0 0 .1rem; max-width: 70ch; }
+dialog.country-dlg input.iso3 { width: 4.5rem; text-transform: uppercase; font-weight: 600; letter-spacing: .05em; }
+.wiz-status { min-height: 1.2em; margin: .5rem 0 0; font-size: .85rem; }
+.val-ok { color: #1e6b3a; font-weight: 600; }
+.val-bad { color: var(--danger-ink); font-weight: 600; }
+.val-list { padding-left: 1.1rem; margin: .4rem 0; font-size: .85rem; }
+.val-list li { margin: .25rem 0; }
+.val-list.err li { color: var(--danger-ink); }
+.val-list.warn li b { color: var(--warn-ink); }
+.val-list.info li b { color: var(--info-ink); }
+.val-list .hint { color: var(--text-secondary); }
+.warnbox { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: .4rem .6rem; }
+.no-country { margin: .3rem 0; font-size: .85rem; }
+.no-country button { margin-left: .4rem; }
+ul.rules { font-size: .82rem; }
+button.danger { color: var(--danger-ink); border-color: #e3b4b4; }
+table.data.countries-table td.acts { white-space: normal; min-width: 13rem; }
+table.data.countries-table td:nth-child(2), table.data.countries-table th:nth-child(2) { white-space: normal; min-width: 8rem; text-align: left; }
+.countries-table td.acts button { margin: .1rem .15rem; padding: .1rem .45rem; }
+
+/* D-32: tasa para r̄ (asistente y «Gestionar países») */
+fieldset.rate-fs { margin: .6rem 0; }
+table.data.rate-table td:first-child, table.data.rate-table th:first-child { min-width: 0; width: 1.6rem; text-align: center; }
+table.data.rate-table td:nth-child(2), table.data.rate-table th:nth-child(2) { text-align: left; }
+.rate-table tr.on td { font-weight: 600; background: var(--surface-2, rgba(37,125,224,.08)); }

@@ -74,7 +74,7 @@ def test_route_a_reproduces_y_p():
 
 
 def test_route_b_uses_adaptive_expectations():
-    r = run({"route": "B", "preset": "bolivia", "dataset": "bolivia/bolivia_anual",
+    r = run({"route": "B", "preset": "bolivia", "dataset": "countries/BOL/anual",
              "period": "2024"})
     assert any(n["code"] == "pi_e_adaptive" for n in r["notices"])
     assert r["observed"]["pi_e"] == pytest.approx(0.02576888005, rel=1e-8)   # π de 2023

@@ -13,8 +13,9 @@ Formato (docs/model_spec.md §6):
     1995Q1,5012.3,...
 
 Periodos: "1995" (anual) o "1995Q1" (trimestral). Celdas vacías → NaN.
-Los conjuntos se identifican por "<carpeta>/<nombre>" (p. ej. "samples/synthetic_bolivia_like")
-y solo se aceptan los que existen en data/bolivia y data/samples: nunca rutas del usuario.
+Los conjuntos se identifican por "samples/<nombre>" (datos de ejemplo de data/samples) o por
+"countries/<ISO3>/<nombre>" (paquetes de país de storage/countries, D-31; engine/countries) y
+solo se aceptan los que existen: nunca rutas del usuario.
 """
 from __future__ import annotations
 
@@ -27,9 +28,11 @@ from pathlib import Path
 
 import numpy as np
 
+from engine.countries import registry
+
 ROOT = Path(__file__).resolve().parents[2]
-DATA_DIRS = {"bolivia": ROOT / "data" / "bolivia", "samples": ROOT / "data" / "samples"}
-_DATASET_ID = re.compile(r"^(bolivia|samples)/[A-Za-z0-9_\-]{1,80}$")
+SAMPLES = ROOT / "data" / "samples"
+_DATASET_ID = re.compile(r"^(samples/[A-Za-z0-9_\-]{1,80}|countries/[A-Z]{3}/[a-z0-9_]{1,40})$")
 _PERIOD = re.compile(r"^(\d{4})(?:[Qq]([1-4]))?$")
 PERIODS_PER_YEAR = {"anual": 1, "trimestral": 4}
 
@@ -55,8 +58,21 @@ class Dataset:
         raw = self.meta.get("rupturas", "")
         return [parse_period(b.strip())[0] for b in raw.split(",") if b.strip()]
 
+    @property
+    def country(self) -> dict | None:
+        """{"iso3", "name"} si el conjunto pertenece a un paquete de país (D-31)."""
+        if self.id.startswith("countries/"):
+            iso3 = self.id.split("/")[1]
+            try:
+                name = registry.read_country(iso3).get("name", iso3)
+            except (ValueError, OSError):
+                name = iso3
+            return {"iso3": iso3, "name": name}
+        return None
+
     def describe(self) -> dict:
         return {"id": self.id, "meta": self.meta, "synthetic": self.synthetic,
+                "country": self.country,
                 "frequency": self.frequency, "n": len(self.periods),
                 "first": self.periods[0], "last": self.periods[-1],
                 "columns": sorted(self.columns), "breaks": self.meta.get("rupturas", "")}
@@ -120,10 +136,13 @@ def parse_csv(text: str, dataset_id: str = "inline") -> Dataset:
 
 
 def list_datasets() -> list[str]:
+    """Países guardados primero (serie por defecto de cada uno delante) y después los ejemplos."""
     out = []
-    for folder, d in DATA_DIRS.items():
-        if d.is_dir():
-            out += [f"{folder}/{f.stem}" for f in sorted(d.glob("*.csv"))]
+    for c in registry.list_countries():
+        names = sorted(c["datasets"], key=lambda n: (n != c["default_dataset"], n))
+        out += [f"countries/{c['iso3']}/{n}" for n in names]
+    if SAMPLES.is_dir():
+        out += [f"samples/{f.stem}" for f in sorted(SAMPLES.glob("*.csv"))]
     return out
 
 
@@ -132,9 +151,12 @@ def load_dataset(dataset_id: str) -> Dataset:
     if not isinstance(dataset_id, str) or not _DATASET_ID.match(dataset_id) \
             or dataset_id not in list_datasets():
         raise KeyError(f"Conjunto de datos desconocido: {dataset_id!r}")
-    folder, name = dataset_id.split("/")
-    text = (DATA_DIRS[folder] / f"{name}.csv").read_text(encoding="utf-8")
-    return parse_csv(text, dataset_id)
+    if dataset_id.startswith("countries/"):
+        _, iso3, name = dataset_id.split("/")
+        path = registry.dataset_path(iso3, name)
+    else:
+        path = SAMPLES / f"{dataset_id.split('/')[1]}.csv"
+    return parse_csv(path.read_text(encoding="utf-8"), dataset_id)
 
 
 def dataset_from_request(req: dict) -> Dataset:

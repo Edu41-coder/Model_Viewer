@@ -1,0 +1,280 @@
+{
+ "schema_version": 1,
+ "id": "bolivia",
+ "label": "Bolivia 2025 (calibración propia, D-25)",
+ "mode": "flexible",
+ "labor_mode": "wage_equalization",
+ "country": {
+  "iso3": "BOL",
+  "name": "Bolivia",
+  "units": "millones de Bs de 2017",
+  "S_nominal": 12.5
+ },
+ "notes": "Calibración de Bolivia: largo plazo con datos (WDI, PWT 11.0), Y^P = potencial estimado (sección 5), corto plazo estimado por MCO 1991–2024 con restricciones de signo; los valores no estimables o rechazados son los del paper. Generado por engine/tools/calibrate_bolivia.py.",
+ "data": {
+  "dataset": "countries/BOL/anual",
+  "fecha_descarga": "2026-12-06",
+  "estimation_sample": [
+   1991,
+   2024
+  ],
+  "long_run_sample": [
+   2010,
+   2024
+  ]
+ },
+ "estimation": {
+  "consumo": {
+   "n": 34,
+   "r2": 0.39721571829295654,
+   "const": {
+    "coef": -0.0006604074197385344,
+    "se": 0.0032884888966340105,
+    "t": -0.20082397736373864
+   },
+   "gap": {
+    "coef": 0.5134770905549679,
+    "se": 0.1118185430483211,
+    "t": 4.592056706847582
+   }
+  },
+  "importaciones": {
+   "n": 34,
+   "r2": 0.3896155120315625,
+   "const": {
+    "coef": -0.001025014981562709,
+    "se": 0.004156822138998275,
+    "t": -0.2465862014990424
+   },
+   "gap": {
+    "coef": 0.6322679696020074,
+    "se": 0.1424139775887223,
+    "t": 4.439648272643123
+   },
+   "q": {
+    "coef": 0.020404310139733206,
+    "se": 0.023023946347328853,
+    "t": 0.886221233837284
+   }
+  },
+  "exportaciones": {
+   "n": 34,
+   "r2": 0.2168926332822243,
+   "const": {
+    "coef": -0.0008705786323642266,
+    "se": 0.005127589103973353,
+    "t": -0.16978322847468766
+   },
+   "q": {
+    "coef": 0.08385960928969409,
+    "se": 0.028168654266306464,
+    "t": 2.977054157322722
+   }
+  },
+  "inversion": {
+   "n": 34,
+   "r2": 0.5493957238552012,
+   "const": {
+    "coef": 0.007184984419617612,
+    "se": 0.005834288299633204,
+    "t": 1.2315100061252244
+   },
+   "r": {
+    "coef": -0.0728583208167548,
+    "se": 0.031116971086148252,
+    "t": -2.3414335738219636
+   },
+   "gap": {
+    "coef": 0.9113520909512791,
+    "se": 0.1573697060345504,
+    "t": 5.791153290654254
+   }
+  },
+  "phillips": {
+   "n": 34,
+   "r2": 0.017866646149249932,
+   "const": {
+    "coef": -0.0008004601265460676,
+    "se": 0.007912262172359562,
+    "t": -0.10116703783430847
+   },
+   "gap": {
+    "coef": 0.026965263652115587,
+    "se": 0.2364867968705503,
+    "t": 0.11402439378836025
+   },
+   "dS": {
+    "coef": -0.12095749585405281,
+    "se": 0.16775406756143404,
+    "t": -0.7210406138721874
+   }
+  },
+  "steady_state_psi": 0.24094017713606714,
+  "r_bar_for_data_psi": 0.06953882661442068,
+  "potential_last": {
+   "hp": 341189.15561614616,
+   "production": 333867.14084577025,
+   "kalman": 337669.18771586753
+  }
+ },
+ "params": {
+  "Y_P": {
+   "value": 337669.18771586753,
+   "status": "potential",
+   "source": "Mediana del PIB potencial de 2025 (millones de Bs de 2017): hp 341,189, production 333,867, kalman 337,669; vía C desde 1990, α = 0.489, Kalman sin Phillips"
+  },
+  "c_lr": {
+   "value": 0.6551305252066667,
+   "status": "data",
+   "source": "WDI, media 2010–2024 (consumo privado / PIB), paquete de país BOL, anual.csv"
+  },
+  "gamma": {
+   "value": 0.15820161449333334,
+   "status": "data",
+   "source": "WDI, media 2010–2024 (consumo del gobierno / PIB), paquete de país BOL, anual.csv"
+  },
+  "psi": {
+   "value": 0.19801354497333332,
+   "status": "data",
+   "source": "WDI, media 2010–2024 (formación bruta de capital / PIB), paquete de país BOL, anual.csv"
+  },
+  "x": {
+   "value": 0.2981231476733333,
+   "status": "data",
+   "source": "WDI, media 2010–2024 (exportaciones / PIB), paquete de país BOL, anual.csv"
+  },
+  "nx": {
+   "value": -0.011345684673333356,
+   "status": "data",
+   "source": "D-12: nx = 1 − c − ψ − γ (residual)"
+  },
+  "im": {
+   "value": 0.30946883234666667,
+   "status": "data",
+   "source": "D-12: im = x − nx (el WDI da 0.3095)"
+  },
+  "tau": {
+   "value": 0.15820161449333334,
+   "status": "data",
+   "source": "γ = τ (presupuesto equilibrado, p. 34)"
+  },
+  "tau_cyc": {
+   "value": 0.15820161449333334,
+   "status": "data",
+   "source": "= τ"
+  },
+  "r_bar": {
+   "value": 0.045665768122549986,
+   "status": "data",
+   "source": "Media 2006–2025 de la tasa activa real (i − π), WDI; i = tasa activa (D-25)"
+  },
+  "pi_star": {
+   "value": 0.05,
+   "status": "assumed",
+   "source": "Ancla de medio plazo: inflación del WEO (oct-2026) para 2031 = 5 %; el BCB no tiene meta formal"
+  },
+  "beta_pi": {
+   "value": 1.5,
+   "status": "paper",
+   "source": "Supuesto: el BCB no siguió una regla de Taylor (tipo fijo 2011–2026); valor del paper"
+  },
+  "beta_gap": {
+   "value": 0.5,
+   "status": "paper",
+   "source": "Supuesto: valor del paper (ver beta_pi)"
+  },
+  "beta_efp": {
+   "value": 1.0,
+   "status": "paper",
+   "source": "Supuesto: flotación sin intervención declarada por el BCB desde el 29-jun-2026 (D-14); súbelo para representar más defensa"
+  },
+  "nu": {
+   "value": 0.03,
+   "status": "paper",
+   "source": "Valor del paper (no hay datos para estimarlo)"
+  },
+  "sigma_cyc": {
+   "value": 0.39002366909279196,
+   "status": "estimated",
+   "source": "MCO de C/Y^P sobre el gap (6b): mpc(1−τ) = 0.5135 (e.t. 0.1118; t = 4.59; n = 34; R² = 0.40); σ_cyc = 1 − b/(1−τ)"
+  },
+  "im_cyc": {
+   "value": 0.6322679696020074,
+   "status": "estimated",
+   "source": "MCO de IM/Y^P sobre gap y q (18): 0.6323 (e.t. 0.1424; t = 4.44; n = 34; R² = 0.39)"
+  },
+  "eta_im": {
+   "value": -0.4,
+   "status": "paper",
+   "source": "paper (reconstruido): la estimación 0.0204 (e.t. 0.0230; t = 0.89; n = 34; R² = 0.39) no tiene el signo de (18) o no es significativa"
+  },
+  "eta_x": {
+   "value": 0.08385960928969409,
+   "status": "estimated",
+   "source": "MCO de X/Y^P sobre q (16): 0.0839 (e.t. 0.0282; t = 2.98; n = 34; R² = 0.22)"
+  },
+  "phi_Ir": {
+   "value": -0.0728583208167548,
+   "status": "estimated",
+   "source": "MCO de I/Y^P sobre r − r̄ y gap (7): -0.0729 (e.t. 0.0311; t = -2.34; n = 34; R² = 0.55)"
+  },
+  "eta": {
+   "value": 5.0,
+   "status": "macronia",
+   "source": "Hoja Macronia de Tanner (economía emergente): la pendiente de Phillips estimada 1/η = 0.0270 (e.t. 0.2365; t = 0.11; n = 34; R² = 0.02) es plana y no significativa (IC 95 % ≈ [-0.45, 0.50]); η = 5 (pendiente 0,2) es coherente con ella, mientras que el 0,7 del paper (pendiente 1,43) quedaría fuera del intervalo"
+  },
+  "theta": {
+   "value": 0.1,
+   "status": "paper",
+   "source": "paper (reconstruido): el traspaso -0.1210 (e.t. 0.1678; t = -0.72; n = 34; R² = 0.02) no es válido"
+  },
+  "alpha": {
+   "value": 0.489,
+   "status": "data",
+   "source": "1 − participación media del trabajo, PWT 11.0, 1990–2023"
+  },
+  "delta": {
+   "value": 0.06445675263357142,
+   "status": "data",
+   "source": "Media 2010–2023 de la δ de PWT 11.0"
+  },
+  "L": {
+   "value": 6773.084852,
+   "status": "data",
+   "source": "Ocupados 2025 (miles): población activa × (1 − desempleo), WDI"
+  },
+  "P_X": {
+   "value": 1.0,
+   "status": "default",
+   "source": "Normalización"
+  },
+  "A_N": {
+   "value": 3.2533249906016275,
+   "status": "coherent",
+   "source": "D-17: igualación salarial que reproduce Y^P y x"
+  },
+  "A_X": {
+   "value": 2.140352753966378,
+   "status": "coherent",
+   "source": "D-17: igualación salarial que reproduce Y^P y x"
+  },
+  "L_N": {
+   "value": 4753.871476463188,
+   "status": "coherent",
+   "source": "D-17: igualación salarial que reproduce Y^P y x"
+  },
+  "K_SS": {
+   "value": 1262211.802139079,
+   "status": "coherent",
+   "source": "K de estado estacionario (ec. 45) con estos parámetros"
+  }
+ },
+ "reference": [],
+ "accounts": {
+  "S_prev": {
+   "value": 12.5,
+   "status": "assumed",
+   "source": "Tipo de cambio de referencia del régimen flexible (≈ 12–13 Bs/USD, dic-2026); = S_nominal"
+  }
+ }
+}

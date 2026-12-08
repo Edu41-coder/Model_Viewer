@@ -1,5 +1,6 @@
-"""Etapa 6 — datos de Bolivia: los CSV de data/bolivia/ se reconstruyen exactamente a partir
-de la descarga guardada (data/bolivia/raw/<fecha>/) y son coherentes entre fuentes."""
+"""Etapa 6 — datos de Bolivia: los CSV del paquete de país BOL (D-31) se reconstruyen exactamente
+a partir de la descarga congelada (tests/fixtures/bolivia_raw/<fecha>/) y son coherentes entre
+fuentes. El paquete que se lee es la copia congelada de tests/fixtures/countries (conftest.py)."""
 import hashlib
 import json
 import math
@@ -7,17 +8,18 @@ import math
 import numpy as np
 import pytest
 
+from engine.countries import registry
 from engine.potential.api import run
 from engine.potential.data import load_dataset
 from engine.tools import fetch_bolivia as fb
 
-ANNUAL, PROJ, QUART = "bolivia/bolivia_anual", "bolivia/bolivia_anual_con_proyecciones", \
-    "bolivia/bolivia_trimestral"
+ANNUAL, PROJ, QUART = "countries/BOL/anual", "countries/BOL/anual_con_proyecciones", \
+    "countries/BOL/trimestral"
 
 
 @pytest.fixture(scope="module")
 def raw():
-    return fb.latest_raw()
+    return fb.latest_raw(fb.RAW_FROZEN)
 
 
 def test_raw_files_match_manifest(raw):
@@ -29,8 +31,11 @@ def test_raw_files_match_manifest(raw):
 
 
 def test_csv_reproducible_from_raw(raw):
+    d = registry.country_dir(fb.ISO3)
     for name, fn in fb.OUTPUTS.items():
-        assert (fb.OUT / name).read_text(encoding="utf-8") == fn(raw), name
+        assert (d / name).read_text(encoding="utf-8") == fn(raw), name
+    assert registry.read_country(fb.ISO3) == fb.country_meta(raw)
+    assert fb.build(check=True, raw=raw) == 0
 
 
 def test_world_bank_and_ine_share_base_2017(raw):
@@ -130,8 +135,8 @@ def test_kalman_without_phillips_by_default_for_bolivia():
 def test_production_alpha_defaults_to_suggested():
     """Sin "alpha" en la petición, la función de producción usa "alpha_sugerido" del CSV
     (error 24 del registro: antes usaba 0,3 mientras la interfaz mostraba 0,489)."""
-    base = {"route": "C", "dataset": "bolivia/bolivia_anual", "methods": ["production"]}
-    alpha = float(load_dataset("bolivia/bolivia_anual").meta["alpha_sugerido"].split()[0])
+    base = {"route": "C", "dataset": ANNUAL, "methods": ["production"]}
+    alpha = float(load_dataset(ANNUAL).meta["alpha_sugerido"].split()[0])
     implicit = run(base)["methods"]["production"]["Y_P_last"]
     explicit = run({**base, "alpha": alpha})["methods"]["production"]["Y_P_last"]
     assert implicit == pytest.approx(explicit, rel=1e-12)
@@ -140,7 +145,7 @@ def test_production_alpha_defaults_to_suggested():
 
 def test_kalman_cycle_persistence_is_bounded():
     """D-26: φ1+φ2 ≤ 0,95 y bandas finitas en Bolivia (antes, raíz unitaria y bandas ~1e24)."""
-    k = run({"route": "C", "dataset": "bolivia/bolivia_anual", "methods": ["kalman"]})["methods"]["kalman"]
+    k = run({"route": "C", "dataset": ANNUAL, "methods": ["kalman"]})["methods"]["kalman"]
     e = k["estimates"]
     assert e["phi1"] + e["phi2"] <= 0.95 + 1e-9
     assert max(k["gap_hi"]) < 1.0 and min(k["gap_lo"]) > -1.0

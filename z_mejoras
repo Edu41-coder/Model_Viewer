@@ -13,3 +13,17 @@ Parámetros de Bolivia tomados del paper, porque no se pudieron estimar con los 
 Corto plazo del preset del paper abierto (Fig. 4–6): sigue reconstruido por ajuste, con un error de hasta unos 0,05 puntos, porque no figura en ningún Excel.
 
 Rendimiento en tu navegador: el tiempo de dibujo de Plotly solo pude medirlo en el Chrome sin ventana de esta máquina, que no tiene GPU. Abrir web/tests/perf.html en tu navegador te dará la cifra real.
+
+No hay etapa 14 en la hoja de ruta (ROADMAP.md): la última es la 13, ya terminada. Antes de empezar necesito saber qué quieres que sea. Estas son las cosas que han quedado pendientes o anotadas durante el desarrollo:
+
+Datos de Bolivia que faltan:
+
+los cuadros trimestrales del INE por actividad hasta 2026T2;
+las series mensuales del BCB y del IPC.
+Darían una serie trimestral más completa para el Kalman y la función de producción.
+
+Serie trimestral descargable para otros países: ahora la descarga por ISO3 solo da la serie anual, y la trimestral hay que subirla como CSV. Se podría descargar de alguna fuente internacional, por ejemplo las estadísticas trimestrales del FMI.
+
+Comparar países: ver en un mismo gráfico el gap o el PIB potencial de varios países guardados.
+
+Otra cosa que tengas en mente

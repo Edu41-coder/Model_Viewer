@@ -1,4 +1,4 @@
-// Sección 5: PIB potencial (Bolivia). Se calcula en Python bajo demanda (web/api/potential.php).
+// Sección 5: PIB potencial (país activo, D-31; Bolivia por defecto). Se calcula en Python bajo demanda (web/api/potential.php).
 // Vías: A estructural, B inversión del modelo, C estadística (D-21 a D-25).
 import { escapeHtml, fmtNum } from "../format.js";
 import { AXIS, baseLayout, draw } from "../plot.js";
@@ -61,6 +61,24 @@ function periodsOf(ds) {
 
 function datasetLabel(d) {
   return `${d.synthetic ? "[SINTÉTICO] " : ""}${d.meta.titulo || d.id} (${d.first}–${d.last})`;
+}
+
+/** Si el conjunto guardado en el estado ya no existe (país borrado, D-31), se pasa al primero
+ *  disponible: países guardados primero, datos sintéticos de ejemplo como último recurso. */
+function ensureDatasets(store, P, ds) {
+  if (!ds.length) return;
+  const has = (id) => ds.some((d) => d.id === id);
+  const bds = ds.find((d) => d.id === P.b_dataset);
+  const perOk = bds && periodsOf(bds).includes(P.b_period);
+  if (has(P.dataset) && has(P.b_dataset) && perOk) return;
+  queueMicrotask(() => store.update((d) => {
+    if (!has(d.potential.dataset)) {
+      d.potential.dataset = ds[0].id; d.potential.alpha = ""; d.potential.start = ""; d.potential.end = "";
+    }
+    if (!has(d.potential.b_dataset)) d.potential.b_dataset = ds[0].id;
+    const b = ds.find((x) => x.id === d.potential.b_dataset);
+    if (!periodsOf(b).includes(d.potential.b_period)) d.potential.b_period = b.last;
+  }));
 }
 
 function usePotential(view, value, what) {
@@ -127,6 +145,14 @@ function controls(view) {
   routeSel.value = P.route;
   controlsEl.append(el("label", {}, "Vía: ", routeSel));
   const ds = cache.datasets || [];
+  ensureDatasets(store, P, ds);
+  // D-31: sin países guardados solo quedan los datos sintéticos de ejemplo
+  if (cache.datasets && !ds.some((d) => d.country)) {
+    controlsEl.append(el("div", { className: "warnbox no-country" },
+      "No hay ningún país cargado: solo están los datos sintéticos de ejemplo. ",
+      el("button", { className: "primary", textContent: "Importar un país…",
+        on: { click: () => view.ctx.openCountryWizard() } })));
+  }
 
   if (P.route === "C") {
     const dsSel = el("select", { on: { change: () => store.update((d) => {
@@ -222,7 +248,7 @@ function chartC(view, kind) {
   const { chartEl, state } = view;
   const res = cache.results.C;
   if (!res) return message(chartEl, cache.busy ? "Calculando…" : "Pulsa «Calcular» para estimar el PIB potencial.");
-  view.setBanner(res.dataset.synthetic ? "DATOS SINTÉTICOS — no son datos reales de Bolivia" : null);
+  view.setBanner(res.dataset.synthetic ? "DATOS SINTÉTICOS — no son datos reales de ningún país" : null);
   view.setNotices(res.notices.map((n) => ({ ...n, where: n.method ? [n.method] : [] })));
   const x = res.periods;
   const ms = Object.entries(res.methods).filter(([, r]) => !r.error);
@@ -305,7 +331,7 @@ function chartB(view) {
   const { chartEl } = view;
   const res = cache.results.B;
   if (!res) return message(chartEl, cache.busy ? "Calculando…" : "Pulsa «Calcular» para invertir el modelo.");
-  view.setBanner(res.source?.synthetic ? "DATOS SINTÉTICOS — no son datos reales de Bolivia" : null);
+  view.setBanner(res.source?.synthetic ? "DATOS SINTÉTICOS — no son datos reales de ningún país" : null);
   view.setNotices([...res.notices.map((n) => ({ ...n, where: [] })),
     ...Object.entries(res.notes).map(([k, t]) => ({ code: k, severity: "info", message: t, where: [] }))]);
   if (chartEl.querySelector("p")) chartEl.innerHTML = "";
@@ -322,7 +348,7 @@ function chartB(view) {
     xaxis: { ...AXIS }, showlegend: false, bargap: 0.45,
   }));
   view.setFoot(`<button class="primary small" id="useB">Usar Y^P = ${fmtNum(res.to_params.Y_P, 1)} (mediana, nivel anual) en los modelos</button>
-    <span class="muted"> Dispersión: ${fmtNum(res.summary.gap_range * 100, 2)} p.p. · π = ${fmtNum(res.observed.pi * 100, 2)} %, πᵉ = ${fmtNum(res.observed.pi_e * 100, 2)} %, i = ${fmtNum(res.observed.i * 100, 2)} %</span>`,
+    <span class="muted"> Dispersión: ${fmtNum(res.summary.gap_range * 100, 2)} p.p. · π = ${fmtNum(res.observed.pi * 100, 2)} %, πᵉ = ${fmtNum(res.observed.pi_e * 100, 2)} %, i${res.i_series && res.i_series.series !== "lending" ? ` (${escapeHtml(res.i_series.label)}, D-32)` : ""} = ${fmtNum(res.observed.i * 100, 2)} %</span>`,
   (foot) => foot.querySelector("#useB").addEventListener("click", () => usePotential(view, res.to_params.Y_P, "vía B, mediana")));
 }
 
@@ -355,7 +381,7 @@ function chartA(view) {
 }
 
 export const potentialSection = {
-  id: "potential", label: "5 · PIB potencial (Bolivia)",
+  id: "potential", label: "5 · PIB potencial",
   charts: [["c_levels", "C · PIB observado y potencial"], ["c_gap", "C · Gap por método"],
     ["c_lambda", "C · Sensibilidad a λ (HP)"], ["c_table", "C · Tabla y «Usar este Y^P»"],
     ["b_bars", "B · Gap por Phillips, Taylor e IS"], ["a_sweep", "A · Y^P frente a un parámetro"]],

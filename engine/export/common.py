@@ -12,7 +12,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from engine.model.params import (CALIBRATIONS, EXTENSION_PARAMS, Params, Shocks, load_preset)
+from engine.model.params import (CALIBRATIONS, EXTENSION_PARAMS, Params, Shocks, load_preset,
+                                 preset_ids)
 from engine.model.solver import solve
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -138,7 +139,7 @@ def clean_request(req: dict) -> dict:
         raise ExportError("La petición debe ser un objeto JSON")
     preset_id = req.get("preset_id")
     if not isinstance(preset_id, str) or not SAFE_ID.match(preset_id) \
-            or not (CALIBRATIONS / f"{preset_id}.json").is_file():
+            or preset_id not in preset_ids():
         raise ExportError("Preset desconocido")
     preset = load_preset(preset_id)
     valid = set(Params.__dataclass_fields__)
