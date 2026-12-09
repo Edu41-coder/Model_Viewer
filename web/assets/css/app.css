@@ -253,6 +253,8 @@ dialog.country-dlg .wiz-field > label:first-child { display: block; }
 dialog.country-dlg .hint { font-size: .8rem; color: var(--text-secondary); margin: .1rem 0 0 .1rem; max-width: 70ch; }
 dialog.country-dlg input.iso3 { width: 4.5rem; text-transform: uppercase; font-weight: 600; letter-spacing: .05em; }
 .wiz-status { min-height: 1.2em; margin: .5rem 0 0; font-size: .85rem; }
+.country-dlg.busy, .country-dlg.busy * { cursor: progress; }
+.country-dlg.busy .wiz-tabs button { opacity: .6; }
 .val-ok { color: #1e6b3a; font-weight: 600; }
 .val-bad { color: var(--danger-ink); font-weight: 600; }
 .val-list { padding-left: 1.1rem; margin: .4rem 0; font-size: .85rem; }

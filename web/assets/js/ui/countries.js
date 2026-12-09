@@ -296,15 +296,31 @@ export function openWizard(store, ctx) {
   let useAfter = true;
 
   const setStatus = (t, cls = "") => { status.textContent = t || ""; status.className = `wiz-status ${cls || "muted"}`; };
+  // Mientras dura una petición (descarga, subida, verificación…) se bloquean todos los controles del
+  // asistente sin redibujarlo: así no se pierde lo escrito (código ISO3, nombre, ficheros elegidos) y no
+  // se pueden lanzar descargas repetidas que sobrecarguen el servidor y las fuentes.
+  function lock(on) {
+    for (const c of dlg.querySelectorAll("input, select, textarea, button")) {
+      if (on) { c.dataset.wasDisabled = c.disabled ? "1" : ""; c.disabled = true; }
+      else if ("wasDisabled" in c.dataset) { c.disabled = c.dataset.wasDisabled === "1"; delete c.dataset.wasDisabled; }
+    }
+    dlg.classList.toggle("busy", on);
+  }
   async function call(label, fn) {
     if (busy) return null;
-    busy = true; setStatus(label); render();
-    try { const r = await fn(); setStatus(""); return r; } catch (e) { setStatus(e.message, "val-bad"); return null; } finally { busy = false; render(); }
+    busy = true; setStatus(label); lock(true);
+    try { const r = await fn(); setStatus(""); return r; } catch (e) { setStatus(e.message, "val-bad"); return null; }
+    finally {
+      busy = false;
+      // En el paso 1 no se redibuja: si la petición falla, se conservan los datos escritos.
+      if (step === 0) lock(false); else render();
+    }
   }
   const btn = (text, onClick, cls = "", disabled = false) =>
     el("button", { type: "button", textContent: text, className: cls, disabled: disabled || busy, on: { click: onClick } });
 
   function close() {
+    if (busy) return;           // no se cierra a mitad de una descarga
     if (draft && !confirm("¿Cerrar el asistente? Los datos importados y no guardados se descartarán.")) return;
     if (draft) api({ action: "discard", token: draft.token }).catch(() => {});
     draft = null;
