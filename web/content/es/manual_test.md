@@ -142,6 +142,10 @@ Preset **Bolivia 2025**; sección **PIB potencial**.
   La mediana de los tres, 337 669, es la Y^P del preset.
 - [ ] Las franjas de **ruptura estructural** (2012 y 2026) aparecen en «PIB observado y potencial», con su aviso.
 - [ ] **Sensibilidad a λ (HP)** dibuja varias curvas de gap.
+- [ ] **Proyecciones (D-34):** elige la serie «con proyecciones del FMI» (`countries/BOL/anual_con_proyecciones`) y pulsa «Calcular».
+  - En «PIB observado y potencial», 2026–2031 aparece sombreado en gris con el rótulo «Proyección (no observado)», y la línea negra se llama «PIB observado y proyectado». Al pasar el ratón sobre esos años se lee «(proyección)».
+  - Aparece el aviso «Los periodos 2026–2031 son proyecciones…».
+  - La tabla titula «Y^P 2025» (no 2031): HP ≈ 328 300 y función de producción ≈ 333 900. Una nota da el Y^P de 2031 (HP ≈ 332 000), solo como información.
 - [ ] Elige un conjunto **sintético** (`samples/synthetic_bolivia_like`): aparece la franja roja «DATOS SINTÉTICOS — no son datos reales de ningún país».
 - [ ] **Vía B** (año 2024): se ven tres barras de gap (Phillips, Taylor e IS) y el Y^P implícito de cada una.
 - [ ] **Vía A** con el preset **Paper — economía abierta**: Y^P = 18,334.
@@ -187,7 +191,7 @@ Preset **Paper — economía abierta**, 2 paneles: IS/RR y Tabla de resultados.
 - [ ] **«Manual de usuario»** abre el manual.
 - [ ] **«Notas sobre el paper»** abre el índice y las notas, de la 1 a la 15.
 - [ ] **«Lista de errores»** abre la lista exhaustiva (partes A a E). Sus enlaces «Decisiones de modelización» y «Errores y correcciones del desarrollo» abren esos registros.
-- [ ] **«Decisiones (D-xx)»** muestra de D-01 a D-33; la dirección `ayuda.html?doc=decisiones#D-15` salta directamente a D-15.
+- [ ] **«Decisiones (D-xx)»** muestra de D-01 a D-36; la dirección `ayuda.html?doc=decisiones#D-15` salta directamente a D-15.
 
 ---
 
@@ -217,6 +221,27 @@ Empieza con Bolivia como único país guardado.
 - [ ] **«Gestionar…» → «Recalibrar…»** en Perú muestra la tabla con la implícita marcada. Elige **«Tasa activa»** y pulsa «Recalibrar»: el mensaje indica r̄ ≈ 14,2 %. Vuelve a dejar la implícita.
 - [ ] En **Bolivia**, «Recalibrar…» marca la **tasa activa**. Su opción «Tasa de política» está desactivada (el BIS no la publica) y «Automática» apunta a la pasiva. Pulsa «Cancelar».
 - [ ] Sección **PIB potencial**, **vía B** con los datos de Perú (2024): el pie dice «i (tasa de política monetaria (BIS), D-32) = …» y aparece el aviso informativo correspondiente. Con Bolivia, el pie dice solo «i = …».
+- [ ] **Serie mensual (D-33).** Prepara en una hoja de cálculo un CSV con las columnas `periodo,Y,pi` y los meses `2020-01` a `2023-12` (48 filas), con Y = 100 y pi = 0.03 en todas, y guárdalo con coma como separador. «Importar…» → «Subir CSV» con el código **TST**, este fichero y los flujos en «suma». El paso 2 muestra el recuadro «Series convertidas de mensual a trimestral»: `trimestral.csv ← <tu fichero>`, «convertida en trimestral 2020Q1 – 2023Q4 (16 trimestres)», «Suma: Y.» y «Media: pi.».
+  - Cambia «Flujos» a «media de los tres meses»: el recuadro dice ahora «Media: Y, pi.» y sigue habiendo una sola serie `trimestral.csv`.
+  - Borra la fila `2023-12` del fichero y súbelo otra vez como serie nueva: aparece «Trimestres incompletos descartados en los extremos: 2023Q4.». Pulsa «Cancelar».
+- [ ] **Estacionalidad (D-33).** Copia `storage/countries/BOL/trimestral.csv`, borra la columna `Y` y renombra `Y_nsa` a `Y`. Súbelo con el código **TST** (con fuente y unidades) y pulsa «Verificar»: entre los avisos está «Y parece sin desestacionalizar: el trimestre del año explica el 73 % de sus variaciones (prueba F, p = 0,000; …)», con la pista de llamarla `Y_nsa`. Con el `trimestral.csv` original de Bolivia no aparece. Pulsa «Cancelar».
+- [ ] **Zona del euro (D-33, con conexión).** «Importar…» → «Descargar por código ISO3» con **ESP**. En el paso 2, «Régimen cambiario actual» = «fijo», con la sugerencia «Zona del euro desde 1999: el BCE fija la tasa para toda la zona…», la descripción «Miembro de la zona del euro desde 1999…» y «Rupturas (anual)» = 1999. Pulsa «Cancelar» (o guárdalo, si quieres conservar España).
+- [ ] **Importar datos: Excel del INE (D-35).** «Gestionar…» → **«Importar datos…»** en Bolivia, con `storage/fuentes/BOL/020201_corrientes.xlsx` (PIB por tipo de gasto a precios corrientes; si no lo tienes, `tests/fixtures/fuentes/ine_bol_pib_gasto_corrientes.xlsx`). El resumen dice:
+  - el título «BOLIVIA: PRODUCTO INTERNO BRUTO A PRECIOS CORRIENTES POR TIPO DE GASTO…»;
+  - «trimestral, 1990Q1 – 2024Q4 (140)», «Formato anidado: se descartan 35 filas de año (totales anuales)» y las marcas «(p)».
+
+  «Unidades» viene rellena con «En miles de bolivianos». Escribe la fuente y pulsa «Siguiente →».
+- [ ] **Columnas:** G, C, I, X, IM e Y propuestas, con el aviso «A precios corrientes: el modelo usa volúmenes…»; «Variación de existencias» queda en «— ignorar —».
+- [ ] **«Vista previa →»:** destino «trimestral (fusionar)». G, C, I, X e IM: «no (nueva)», 140 celdas nuevas, modo «rellenar huecos». Y: «sí», 0 celdas nuevas, 140 comunes (la trimestral de Bolivia va de 1990 a 2025, D-36), cociente ≈ 0,0019, el aviso «rellenar mezclaría niveles distintos…» y el modo **«no importar»**.
+- [ ] **«Aplicar y verificar →»:** el informe dice «✔ Sin errores», con avisos de que C, G, I, X e IM parecen sin desestacionalizar. Pulsa **«Cancelar»**: Bolivia queda como estaba (`fetch_bolivia build --check` sigue «al día», sin datos importados).
+- [ ] **Tabla de variaciones:** repite con `storage/fuentes/BOL/020102_constantes.xlsx` (variación acumulada a precios constantes). Todas las columnas quedan en «— ignorar —» con el aviso «La tabla da variaciones (%), no niveles: no sirve para …», y «Vista previa →» está desactivado. Pulsa «Cancelar».
+- [ ] **CSV mensual en español:** crea `ipc.csv` con la primera línea «Índice de precios al consumidor», después `Mes;Inflación interanual (%)` y 24 filas de `ene-24;2,0` a `dic-25;3,1` (cualquier valor con coma decimal). «Importar datos…» en Bolivia:
+  - el resumen dice «mensual, 2024-01 – 2025-12 (24)»;
+  - la columna se propone como **pi** con escala 0,01 y transformación «ninguna» (es una tasa, no un índice: error 64);
+  - en la vista previa: «Serie mensual 2024-01 – 2025-12 (24 meses) convertida en trimestral 2024Q1 – 2025Q4 (8 trimestres).», «Media: pi.», pi «no (nueva)» con 8 celdas nuevas y periodos nuevos 2025Q3..2025Q4.
+
+  Pulsa «Cancelar». Opcional: guárdalo con «Guardar en Bolivia». El `--check` dice entonces «al día (con datos importados: pi 2024Q1..2025Q4 [fill])». Para deshacerlo, restaura el zip del primer paso.
+- [ ] **Desde el asistente:** en el paso 2 de una importación nueva (p. ej. TST con un CSV de la plantilla), el botón «Importar de un Excel o CSV de otra fuente…» abre el mismo diálogo y termina con **«Volver al asistente»**. Pulsa «Cancelar» en el asistente.
 - [ ] **«País» → Bolivia:** la aplicación pregunta si se carga también su calibración. Al aceptar, el preset pasa a «Bolivia 2025».
 - [ ] **«Gestionar…» → «Borrar»** en Perú pide confirmación. Después, Perú desaparece del selector y de la lista de presets.
 - [ ] **Opcional, con el zip del primer paso:** borra Bolivia en «Gestionar…».

@@ -132,5 +132,6 @@ def test_bolivia_can_be_restored_from_frozen_download(root):
     from engine.countries.calibrate import calibrate_saved
     calibrate_saved("BOL")
     after = {p.name: p.read_bytes() for p in (root / "BOL").iterdir()}
+    assert json.loads(after.pop("validation.json"))["ok"]      # build rehace el informe (D-36)
     assert after == before
     assert json.loads(after["country.json"])["iso3"] == "BOL"

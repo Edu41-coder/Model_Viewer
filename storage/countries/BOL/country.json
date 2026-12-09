@@ -29,7 +29,7 @@
  "alpha_suggested": 0.489,
  "kalman_phillips": false,
  "default_dataset": "anual",
- "sources": "Banco Mundial WDI; FMI WEO oct-2026; Penn World Table 11.0; INE Bolivia (PIB trimestral, año de referencia 2017)",
+ "sources": "Banco Mundial WDI; FMI WEO oct-2026; Penn World Table 11.0; INE Bolivia (PIB trimestral, año de referencia 2017); INE Bolivia (PIB trimestral base 1990, cuadro 01.01.01, para 1990–2016)",
  "origin": "download",
  "downloaded": "2026-12-06"
 }

@@ -94,13 +94,72 @@ async function run() {
   click(dlg, "Subir y verificar");
   await until(() => dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("2."), "paso 2 (valores)");
   check(dlg.textContent.includes("Sugerencia"), "el paso 2 muestra sugerencias");
-  // fuente y unidades (obligatorias)
+  // D-33 (a): añadir una serie mensual (sintética) → se convierte en trimestral
+  const months = ["periodo,Y,pi"];
+  for (let i = 0; i < 96; i++) {
+    const y = 2017 + Math.floor(i / 12), m = String(i % 12 + 1).padStart(2, "0");
+    months.push(`${y}-${m},${(27000 * 1.003 ** i).toFixed(3)},0.03`);
+  }
+  const add = [...dlg.querySelectorAll("input[type=file]")].pop();
+  const dtm = new w.DataTransfer();
+  dtm.items.add(new w.File([months.join("\n") + "\n"], "zzt_mensual.csv", { type: "text/csv" }));
+  add.files = dtm.files;
+  add.dispatchEvent(new w.Event("change"));
+  let agg = await until(() => dlg.querySelector("fieldset.agg-fs"), "resumen de la serie mensual");
+  check(agg.textContent.includes("trimestral.csv ← zzt_mensual.csv") && agg.textContent.includes("(32 trimestres)"),
+    "la serie mensual se convierte en trimestral.csv (96 meses → 32 trimestres)");
+  check(agg.textContent.includes("Suma: Y") && agg.textContent.includes("Media: pi"), "el resumen dice la regla de cada columna");
+  const fsel = agg.querySelector("select");
+  fsel.value = "mean";
+  fsel.dispatchEvent(new w.Event("change"));
+  agg = await until(() => { const a = dlg.querySelector("fieldset.agg-fs"); return a?.textContent.includes("Media: Y, pi") && a; },
+    "nueva agregación con media");
+  check(agg.querySelector("select").value === "mean",
+    "cambiar a «media» vuelve a agregar la misma serie");
+  // D-35: importador general desde el paso 2 (CSV con «;», coma decimal y trimestres «2017T1»)
+  const gasto = ["Trimestre;Consumo privado;Exportaciones"];
+  for (let i = 0; i < 32; i++) {
+    const y = 2017 + Math.floor(i / 4);
+    gasto.push(`${y}T${i % 4 + 1};${(18000 * 1.004 ** i).toFixed(1).replace(".", ",")};${(6000 * 1.002 ** i).toFixed(1).replace(".", ",")}`);
+  }
+  click(dlg, "Importar de un Excel o CSV");
+  const imd = await until(() => doc().querySelector("dialog.import-dlg[open]"), "diálogo del importador");
+  const dti = new w.DataTransfer();
+  dti.items.add(new w.File([gasto.join("\n") + "\n"], "zzt_gasto.csv", { type: "text/csv" }));
+  const fin = imd.querySelector("input[type=file]");
+  fin.files = dti.files;
+  fin.dispatchEvent(new w.Event("change"));
+  const isum = await until(() => imd.querySelector(".import-summary"), "resumen del fichero importado");
+  check(isum.textContent.includes("trimestral, 2017Q1 – 2024Q4 (32)"), "el importador reconoce los trimestres «2017T1»");
+  const ifu = imd.querySelectorAll("input[type=text]")[0];
+  ifu.value = "Prueba automática (importador)";
+  ifu.dispatchEvent(new w.Event("input"));
+  click(imd, "Siguiente");
+  const map = await until(() => imd.querySelector("table.import-map"), "tabla de columnas");
+  check([...map.querySelectorAll("tbody select")].filter((s) => s.getAttribute("aria-label")?.startsWith("Destino"))
+    .map((s) => s.value).join(",") === "C,X", "propone C y X para «Consumo privado» y «Exportaciones»");
+  click(imd, "Vista previa");
+  await until(() => imd.textContent.includes("Aplicar y verificar"), "vista previa de la fusión");
+  check(imd.querySelector("fieldset select")?.value === "trimestral",
+    "por defecto se fusiona con la serie trimestral del borrador");
+  click(imd, "Aplicar y verificar");
+  await until(() => [...imd.querySelectorAll("button")].some((b) => b.textContent.startsWith("Volver al asistente")),
+    "verificación tras importar", 120000);
+  check(imd.textContent.includes("C: 32 celdas") && imd.textContent.includes("X: 32 celdas"), "se importan 32 trimestres de C y X");
+  click(imd, "Volver al asistente");
+  await until(() => !doc().querySelector("dialog.import-dlg[open]"), "cierre del importador");
+  check(dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("2."), "se vuelve al paso 2 del asistente");
+  // fuente y unidades (obligatorias) de las dos series
   const fs = [...dlg.querySelectorAll("fieldset")].find((x) => x.textContent.includes("Fuente y unidades"));
-  const [fu, un] = fs.querySelectorAll("input[type=text]");
-  fu.value = "Prueba automática (datos de Bolivia)"; un.value = "millones de unidades de prueba";
+  const ins = fs.querySelectorAll("input[type=text]");
+  check(ins.length === 4, "hay dos series (anual y trimestral) sin trimestral_2");
+  for (let k = 0; k < ins.length; k += 2) {
+    ins[k].value = "Prueba automática (datos de Bolivia)"; ins[k + 1].value = "millones de unidades de prueba";
+  }
   click(dlg, "Verificar");
   await until(() => dlg.querySelector(".wiz-steps .on")?.textContent.startsWith("3."), "paso 3 (verificación)");
   check(dlg.querySelector(".val-ok"), "la verificación no tiene errores");
+  check(dlg.textContent.includes("obtenida de datos mensuales"), "la verificación indica que la trimestral viene de datos mensuales");
   // D-32: calibración de prueba y tabla de r̄
   click(dlg, "Comprobar con una calibración");
   const tbl = await until(() => dlg.querySelector(".rate-table"), "tabla «Tasa para r̄»", 120000)

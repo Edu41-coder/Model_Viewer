@@ -271,3 +271,75 @@ def test_upload_euro_country_csv(root):
     assert "BCE" in r["extra"]["suggestions"]["regime"]
     r = upload()                                               # TST: sin cambios
     assert r["meta"]["regime"] == {"current": "flexible"} and r["meta"]["breaks"]["anual"] == []
+
+
+# --------------------------------------------------------------------------- D-33 (a): mensuales
+
+def monthly_from_quarterly(text):
+    """Serie mensual sintética a partir de la trimestral de Bolivia: Y/3 en cada mes."""
+    out = ["periodo,Y"]
+    for ln in strip_header(text).splitlines()[1:]:
+        p, y = ln.split(",")[:2]
+        year, q = p.split("Q")
+        for k in range(3):
+            out.append(f"{year}-{3 * (int(q) - 1) + k + 1:02d},{float(y) / 3!r}")
+    return "\n".join(out) + "\n"
+
+
+def test_upload_monthly_csv_is_aggregated(root):
+    trim = (FIX / "countries" / "BOL" / "trimestral.csv").read_text(encoding="utf-8")
+    mens = monthly_from_quarterly(trim)
+    r = upload()
+    tok = r["token"]
+    r = run({"action": "upload", "token": tok, "files": [{"name": "mensual.csv", "text": mens}]})
+    assert r["added"] == {"mensual.csv": "trimestral.csv"}
+    a = r["aggregated"]["mensual.csv"]
+    assert a["flows"] == "sum" and a["summary"]["quarters"] == a["summary"]["months"] // 3
+    assert r["extra"]["aggregations"]["trimestral.csv"]["source"] == "mensual.csv"
+    assert r["files"]["trimestral.csv"]["frequency"] == "trimestral"
+    assert "trimestral" in r["meta"]["breaks"]
+    _, files, _ = registry.read_staging(tok)
+    q = files["trimestral.csv"]
+    first_y = float(strip_header(q).splitlines()[1].split(",")[1])
+    orig_y = float(strip_header(trim).splitlines()[1].split(",")[1])    # 1990Q1 desde D-36
+    assert first_y == pytest.approx(orig_y, rel=1e-9)                  # suma de los tres meses
+    # otra regla para los flujos, sobre la misma serie (no crea trimestral_2)
+    r = run({"action": "upload", "token": tok, "files": [{"name": "mensual.csv", "text": mens,
+                                                          "flows": "mean",
+                                                          "dataset": "trimestral"}]})
+    assert sorted(r["files"]) == ["anual.csv", "trimestral.csv"]
+    assert r["extra"]["aggregations"]["trimestral.csv"]["flows"] == "mean"
+    _, files, _ = registry.read_staging(tok)
+    assert float(strip_header(files["trimestral.csv"]).splitlines()[1].split(",")[1]) \
+        == pytest.approx(orig_y / 3, rel=1e-9)
+    # una serie no mensual en su lugar borra el resumen
+    r = run({"action": "upload", "token": tok, "files": [{"name": "t.csv", "text": strip_header(trim),
+                                                          "dataset": "trimestral"}]})
+    assert "trimestral.csv" not in r["extra"]["aggregations"] and r["aggregated"] == {}
+
+
+def test_upload_monthly_saved_with_header(root):
+    mens = monthly_from_quarterly((FIX / "countries" / "BOL" / "trimestral.csv")
+                                  .read_text(encoding="utf-8"))
+    r = run({"action": "upload", "iso3": "TST", "name": "Testlandia",
+             "files": [{"name": "datos.csv", "text": GOOD}, {"name": "m.csv", "text": mens}]})
+    assert r["added"] == {"datos.csv": "anual.csv", "m.csv": "trimestral.csv"}
+    r = run({"action": "update", "token": r["token"], "meta": {"pi_star": 0.04},
+             "headers": {n: {"fuente": "prueba", "unidades": "millones"}
+                         for n in ("anual.csv", "trimestral.csv")}})
+    assert r["validation"]["ok"], [i for i in r["validation"]["items"] if i["level"] == "error"]
+    info = [i for i in r["validation"]["items"] if i["code"] == "from_monthly"]
+    assert len(info) == 1 and info[0]["file"] == "trimestral.csv" and "suma: Y" in info[0]["message"]
+    run({"action": "save", "token": r["token"]})
+    head = (root / "TST" / "trimestral.csv").read_text(encoding="utf-8")
+    assert "# agregado_de: mensual" in head and "# agregacion: suma: Y" in head
+
+
+def test_upload_monthly_errors(root):
+    with pytest.raises(ApiError, match="m.csv: Meses repetidos"):
+        run({"action": "upload", "iso3": "TST", "files": [
+            {"name": "m.csv", "text": "periodo,Y\n2015-01,1\n2015-01,2\n2015-02,1\n2015-03,1\n"}]})
+    with pytest.raises(ApiError, match="no válida"):
+        run({"action": "upload", "iso3": "TST", "files": [
+            {"name": "m.csv", "text": "periodo,Y\n2015-01,1\n2015-02,1\n2015-03,1\n",
+             "flows": "median"}]})

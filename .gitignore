@@ -2,3 +2,16 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Datos locales que no se publican (decisión del usuario, 9-dic-2026)
+# Caché de descargas (WDI, WEO, BIS, extracto de la PWT): se regenera al descargar
+storage/cache/
+# Borradores de importación sin guardar
+storage/countries/_staging/
+# Ficheros originales del usuario (Excel del INE, etc.)
+storage/fuentes/
+# Paquetes de país: solo se publica Bolivia (BOL)
+storage/countries/*/
+!storage/countries/BOL/
+# Exportaciones temporales
+storage/tmp/*

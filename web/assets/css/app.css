@@ -275,3 +275,18 @@ fieldset.rate-fs { margin: .6rem 0; }
 table.data.rate-table td:first-child, table.data.rate-table th:first-child { min-width: 0; width: 1.6rem; text-align: center; }
 table.data.rate-table td:nth-child(2), table.data.rate-table th:nth-child(2) { text-align: left; }
 .rate-table tr.on td { font-weight: 600; background: var(--surface-2, rgba(37,125,224,.08)); }
+
+/* D-35: importador general de datos */
+dialog.import-dlg { width: 64rem; max-width: min(64rem, 97vw); z-index: 2; }
+.import-summary p { margin: .25rem 0; font-size: .85rem; }
+table.data.import-map td, table.data.import-map th { text-align: left; vertical-align: top; white-space: normal; }
+table.data.import-map td.wrap { min-width: 7rem; max-width: 13rem; font-size: .8rem; }
+table.data.import-map td.note { min-width: 13rem; max-width: 22rem; }
+table.data.import-map tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+table.data.import-map select { max-width: 12rem; }
+.conf { font-size: .72rem; padding: 0 .35rem; border-radius: 999px; white-space: nowrap; }
+.conf-alta { background: var(--info-bg); color: var(--info-ink); }
+.conf-media { background: var(--surface-2); color: var(--text-secondary); }
+.conf-baja { background: var(--warn-bg); color: var(--warn-ink); }
+.hint.warn-txt { color: var(--warn-ink); }
+pre.csv-head { font-size: .75rem; max-height: 14rem; overflow: auto; background: var(--surface-2); padding: .4rem .6rem; border-radius: var(--radius); }

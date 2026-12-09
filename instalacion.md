@@ -85,7 +85,7 @@ py -3.12 -m venv .venv
 
 `requirements.txt` instala:
 - **numpy y scipy:** cálculo.
-- **openpyxl:** Excel.
+- **openpyxl y xlrd:** Excel (.xlsx y .xls, este para importar datos; D-35).
 - **reportlab y pillow:** PDF.
 - **statsmodels y pandas:** filtro de Kalman.
 - **pytest:** tests.

@@ -230,7 +230,7 @@ En la serie sintética recupera κ = 0,33 (verdad: 0,30) y el gap con una correl
 
 **Las otras dos series:**
 - `bolivia_anual_con_proyecciones.csv` añade 2026–2031 con el crecimiento y la inflación del WEO de octubre de 2026. Están marcados con `Y_proyeccion = 1` y sirven para atenuar el sesgo de final de muestra del HP. **No son datos observados**, y la cabecera lo dice.
-- `bolivia_trimestral.csv` usa el INE, desestacionalizado con STL robusto sobre ln Y, porque el cuadro no trae la serie ajustada. Incluye `Y_nsa`. Es corta (2017T1–2025T2) y no tiene empleo, así que la función de producción no se aplica.
+- `bolivia_trimestral.csv` usa el INE, desestacionalizado con STL robusto sobre ln Y, porque el cuadro no trae la serie ajustada. Incluye `Y_nsa`. Era corta (2017T1–2025T2); desde D-36 se retropola a 1990T1 con el cuadro 01.01.01 (base 1990). No tiene empleo, así que la función de producción no se aplica.
 
 **Resultados iniciales (2025, desde 1990, α = 0,489):**
 
@@ -539,6 +539,21 @@ La activa subestima el capital de largo plazo a la mitad; la pasiva y la de pol�
   - **Trimestres incompletos:** solo cuentan los trimestres con los 3 meses. Los incompletos quedan vacíos (el último, en curso, se descarta) y se avisa.
   - **Cabecera:** el CSV resultante lleva `# agregado_de: mensual` y una línea `# agregacion:` con la regla de cada columna. Las rupturas mensuales (2026-07) pasan a su trimestre (2026Q3).
   - **Asistente:** muestra el resumen de la agregación.
+  - **Implementación (15.3):** `monthly.aggregate(text, flows="sum"|"mean")` devuelve el CSV trimestral y un resumen (`summary_text` lo pone en español); `is_monthly` lo detecta y `MonthlyError` lleva el mensaje para el usuario. Detalles:
+    - Formatos aceptados: también `2015m1` y `2015/01`. No se pueden mezclar frecuencias en un fichero; los meses repetidos y los valores no numéricos son error.
+    - `Y_proyeccion` toma el máximo: el trimestre es proyectado si lo es algún mes.
+    - Un valor vacío en cualquiera de los tres meses deja vacío ese valor del trimestre; no se rellena nada.
+    - Los trimestres incompletos de los extremos se quitan. Los interiores quedan como fila vacía, para que la validación diga qué columnas tienen huecos (en Y bloquea el guardado) en lugar de «periodos no consecutivos».
+    - Las rupturas ya anuales o trimestrales de la cabecera no cambian; las mensuales repetidas en un mismo trimestre se juntan.
+    - Tests: `tests/test_monthly.py`.
+  - **Implementación (15.4):**
+    - **API:** la acción `upload` detecta los CSV mensuales y los agrega (`flows` por fichero: `sum` por defecto o `mean`). Devuelve `aggregated` y guarda el resumen en el borrador (`extra.aggregations`, por serie). Subir otra vez con `dataset` igual a la serie existente la sustituye (otra regla, sin crear `trimestral_2`). Si en su lugar se sube una serie no mensual, el resumen se borra. Los errores de lectura vuelven como `ApiError` con el nombre del fichero.
+    - **Verificación:** muestra la línea informativa `from_monthly` con la regla. El aviso de formato de periodo explica cómo subir una serie mensual.
+    - **Asistente** (`countries.js`):
+      - En «Subir CSV» y en «Añadir otra serie», un selector para los flujos (suma o media).
+      - En el paso 2, el recuadro «Series convertidas de mensual a trimestral» con el resumen y el selector para cambiar la regla. El texto mensual se conserva en memoria mientras el asistente está abierto.
+      - Los textos que hablaban solo de la serie trimestral mencionan ahora la mensual.
+    - **Tests:** `test_countries_api.py` (agregación, cambio de regla, guardado con cabecera, errores) y 5 comprobaciones más en `web/tests/countries_test.html`.
 - **(b) Países del euro.**
   - **Sugerencias:** si el ISO3 está en `EURO_JOIN`, el asistente sugiere el **régimen fijo**, con la nota «miembro de la zona del euro desde AAAA: política monetaria del BCE», y una **ruptura anual** en el año de entrada. Valen tanto para la descarga como para el CSV.
   - **Calibración:** su preset sale en modo fijo, el que ya se usa para los regímenes fijos (D-31).
@@ -550,4 +565,141 @@ La activa subestima el capital de largo plazo a la mitad; la pasiva y la de pol�
   - **Cuándo se avisa:** si las ficticias explican una parte grande de la varianza y la prueba F es significativa, aparece el aviso «parece sin desestacionalizar», con la pista de subirla ajustada o renombrarla `Y_nsa`.
   - **Calibración del umbral:** con la serie de Bolivia; su `Y` ajustada no debe avisar y su `Y_nsa`, sí.
   - **Lo que no hace:** no desestacionaliza (eso queda para la fuente o para el script del país, como el STL de Bolivia).
-  - **Implementación (15.1):** `validate.seasonal_test` y `_seasonality` (`engine/countries/validate.py`), aplicados a Y, C, G, I, Itot, X e IM de las series trimestrales. Aviso si R² ≥ 0,25 y p < 0,01, con al menos 12 variaciones. Con Bolivia: Y ajustada, R² 0,12 y p = 0,30 (sin aviso); Y_nsa, R² 0,36 y p = 0,005 (aviso si se llamara Y). Bolivia sigue con sus 3 avisos de siempre.
+  - **Implementación (15.1):** `validate.seasonal_test` y `_seasonality` (`engine/countries/validate.py`), aplicados a Y, C, G, I, Itot, X e IM de las series trimestrales. Aviso si R² ≥ 0,25 y p < 0,01, con al menos 12 variaciones (en las series de 40 o más variaciones, también si R² ≥ 0,10 y p < 0,001: D-35, 16.2). Con Bolivia: Y ajustada, R² 0,12 y p = 0,30 (sin aviso); Y_nsa, R² 0,36 y p = 0,005 (aviso si se llamara Y). Bolivia sigue con sus 3 avisos de siempre. *Desde D-36 (trimestral 1990–2025):* Y ajustada, R² 0,04 y p = 0,14 (sin aviso); Y_nsa, R² 0,73 y p ≈ 0; Bolivia queda con un solo aviso (2020T2–T3).
+
+### D-34 · Años proyectados en la vía C del PIB potencial (aprobada por el usuario, 8-dic-2026)
+**Problema.**
+- La serie `anual_con_proyecciones` de cada país añade 2026–2031 con el crecimiento y la inflación del WEO (`Y_proyeccion = 1`). Sirve para atenuar el sesgo de final de muestra del HP (D-24), pero esos años no son datos.
+- En la vía C no se distinguían de los observados en los gráficos.
+- La tabla y «Usar este Y^P» tomaban el último periodo con potencial, que era el último proyectado (2031) en el HP, las tendencias y el Kalman. La función de producción se quedaba en 2025, porque no tiene K ni L proyectados.
+
+**Decisión.**
+- La aplicación no predice: el potencial de los años proyectados es el de los filtros sobre la proyección del FMI y se presenta como tal.
+- **Gráficos de la vía C** (niveles, gap y sensibilidad a λ): la proyección se sombrea en gris con el rótulo «Proyección (no observado)», y el texto emergente añade «(proyección)» en esos años. La serie negra se llama «PIB observado y proyectado».
+- **Tabla y «Usar este Y^P»:** toman el **último periodo observado**. El Y^P al final de la proyección aparece en una nota, solo como información.
+- **Aviso** `projections` con los años proyectados y el periodo que usa la tabla.
+
+**Implementación.** `engine/potential/api.py` (`route_c`): `projected`, `last_observed` y, por método, `proj_last_period` y `Y_P_proj_last`. `web/assets/js/ui/sections/potential.js`: `projShapes`, `projHover` y `projNote`. Test: `tests/test_bolivia_data.py::test_route_c_marks_projections_and_uses_last_observed`. Error 62 de `docs/errores_y_correcciones.md`.
+
+**Efecto en Bolivia** (2025, desde 1990): «Usar» con el HP pasa de 331 997 (2031) a 328 344 (2025). La calibración de los países no cambia, porque ya usaba la serie sin proyecciones.
+
+### D-35 · Importador general de datos con asistente (etapa 16, aprobada por el usuario, 8-dic-2026)
+**Problema.**
+- La importación por CSV (D-31) solo acepta el formato de la plantilla: coma como separador, punto decimal, la columna `periodo` (1995, 1995Q1, 1995-01) y los nombres de columna de la aplicación (`Y`, `pi`, `i`…), con las tasas en fracción.
+- Los institutos de estadística y los bancos centrales (el INE y el BCB, en el caso de Bolivia) publican hojas Excel con filas de títulos y notas, meses escritos en español («ene-24», «Enero 2024»), a veces los periodos en columnas, nombres de serie largos, tasas en %, coma decimal y, a menudo, en el formato antiguo .xls.
+- No se pueden añadir columnas a un país guardado: hay que reimportar el paquete completo.
+
+**Decisión** (respuestas del usuario del 8-dic-2026).
+- **Formatos:** CSV/TXT, .xlsx (openpyxl) y .xls (**xlrd**, nueva dependencia en `requirements.txt` y en `instalacion.md`).
+- **Lectura** (`engine/countries/tabular.py`):
+  - codificación (UTF-8 o Latin-1), separador (`,` `;` tabulador) y formato de los números (coma decimal, separador de miles);
+  - elección de hoja;
+  - detección del bloque de datos, saltando títulos y notas;
+  - orientación: periodos en filas o en columnas (se traspone).
+- **Periodos:** años, trimestres (2024Q1, 2024-T1, «I Trim. 2024», «1T2024»…), meses (2024-01, 01/2024, «ene-24», «Enero 2024», fechas de Excel). Los meses se agregan a trimestres con las reglas de D-33.
+- **Correspondencia de columnas:** el asistente propone a qué columna del modelo corresponde cada serie (diccionario de palabras clave en español e inglés: PIB/GDP → Y, inflación → pi, tasa activa → i, pasiva → i_pasiva, tipo de cambio → S, exportaciones → X…) o «ignorar». El usuario la corrige.
+- **Unidades:**
+  - en %: se detecta y se divide entre 100;
+  - índice de precios: transformación opcional a variación (interanual, o la tasa del periodo);
+  - el usuario confirma siempre.
+- **País guardado: fusión por periodo.** Las columnas importadas se añaden a la serie existente de la misma frecuencia, alineadas por periodo.
+  - Un valor existente nunca se sobrescribe sin una elección expresa, columna por columna.
+  - La vista previa muestra los periodos nuevos, los que coinciden y los conflictos.
+  - Y no cambia salvo que se elija.
+  - La validación de D-31 se aplica antes de guardar.
+- **Procedencia:** cada columna importada queda anotada en la cabecera del CSV, con la fuente que escriba el usuario, el fichero, la hoja y la fecha.
+- **Bolivia:** se le pueden añadir datos. `fetch_bolivia build --check` compara solo las columnas de la descarga automática e informa de las importadas. El preset «Bolivia 2025» no cambia salvo que se recalibre.
+- **Seguridad:** el fichero subido es dato no confiable. Se lee en memoria, con límites de tamaño, filas y columnas, sin fórmulas (solo valores) y sin escribirlo en disco. Solo se guarda el CSV resultante.
+
+**Lo que no hace:** no descarga del BCB ni del INE (el usuario sube los ficheros), no desestacionaliza (D-33) y no adivina sin confirmación.
+
+**Implementación (16.1).** `engine/countries/tabular.py`:
+- **Funciones:** `read_grid` (bytes → celdas de una hoja), `extract_table` (bloque de datos, con los periodos en filas) y `read_table`. `Table.summary()` da el resumen JSON para la API.
+- **CSV/TXT:**
+  - codificación: UTF-8 y, si falla, Windows-1252;
+  - separador: el que da el mismo número de campos en más líneas;
+  - decimal: se decide por la forma de los números (`1.234,5` frente a `1,234.5`);
+  - `parse_number` admite miles, %, paréntesis contables, signo menos tipográfico y marcas de dato ausente (`n.d.`, `...`, `-`).
+- **Excel:**
+  - .xlsx con openpyxl (`read_only`, `data_only`: las fórmulas no se ejecutan) y .xls con xlrd;
+  - el formato se reconoce por la firma del fichero, no por la extensión.
+- **Bloque de datos:**
+  - columna de periodos: la de más etiquetas con aspecto de periodo (`looks_like_period`, aproximado; la interpretación es de la 16.2);
+  - filas de datos: las que tienen un periodo y algún número;
+  - cabecera: la última fila con texto encima de los datos, que junta hasta dos filas más si la cabecera está partida;
+  - títulos y notas: el texto de encima y de debajo.
+- **Orientación:** si una fila tiene más periodos que la columna de periodos, la tabla se traspone.
+- **Límites:** 8 MiB, 20 000 filas, 400 columnas y 60 hojas.
+- **Ficheros reales:** los dos cuadros trimestrales del INE que dejó el usuario (`storage/fuentes/BOL/010201.xlsx` y `020201.xlsx`, copiados en `tests/fixtures/fuentes/`, con una versión .xls generada con xlwt) se leen tal cual: 175 filas (año como total anual más 4 trimestres, 1990–2024), títulos, la fila de unidades «(En miles de bolivianos)» y las notas. Son **a precios corrientes**, así que la 16.2 avisará si se propone una columna así como Y (el modelo usa el PIB real). Tests: `tests/test_tabular.py`.
+- **Dónde guardar los originales:** `storage/fuentes/<ISO3>/`. Es una carpeta del usuario: la aplicación no la toca, no se vacía con la caché y no forma parte de los paquetes.
+
+**Implementación (16.2).**
+- **Periodos** (`engine/countries/periods.py`): `parse_label` y `interpret`.
+  - Años, con marca opcional («2019(p)», «2019*»).
+  - Trimestres: 2024Q1, 2024-T1, «I Trim. 2024», «1T2024», «Primer trimestre de 2024», «2024 IV»…
+  - Meses: 2024-01, 01/2024, 2024M01, «ene-24», «Enero de 2024», «2024 diciembre», también con nombres en inglés. Los años de dos cifras se completan por cercanía.
+  - Fechas: las de Excel o ISO pasan al mes. Si hay varias en un mismo mes (datos diarios), se promedian.
+  - **Formato anidado** (INE): la fila del año, que es el total anual, se descarta y sus trimestres o meses toman el año de esa fila. La marca del año («(p)») pasa a sus subperiodos.
+  - Admite el orden decreciente. Son error: mezclar frecuencias, los periodos repetidos, el desorden y los subperiodos sin año.
+- **Correspondencia** (`engine/countries/mapping.py`):
+  - `table_context` lee el título y las notas: precios corrientes o constantes, variación o variación acumulada, %, índice, desestacionalizado, escala (miles, millones) y año base.
+  - `propose` aplica reglas por palabras clave, en español y en inglés y sin tildes, y da para cada serie el destino, el motivo, la confianza (alta, media o baja), la escala, la transformación y los avisos:
+    - una tabla de **variaciones** no da niveles: Y, C, G, I, X e IM quedan sin destino, con aviso;
+    - **a precios corrientes**: se propone, con confianza baja y un aviso;
+    - **tasas en %** (por el título, el nombre o una mediana mayor que 1): escala 0,01;
+    - un **índice de precios** se propone como `pi`, con la transformación «variación interanual»;
+    - el PIB a precios básicos, los impuestos, la variación de existencias, el tipo de cambio real y los términos de intercambio se ignoran con motivo;
+    - un destino ya usado no se repite.
+  - `build_csv` aplica la correspondencia confirmada y devuelve el CSV de la aplicación:
+    - escalas, transformaciones (interanual o respecto al periodo anterior) y orden creciente;
+    - una tabla mensual sale ya agregada a trimestral (D-33);
+    - cabecera con `importado_de`, `columnas_importadas` (origen, escala y transformación de cada columna), `marcas_de_origen` y la fuente y unidades que dé el usuario.
+- **Estacionalidad:** el PIB nominal trimestral del INE (1990–2024, sin desestacionalizar) no avisaba con el criterio de D-33, porque daba R² 0,17 con p ≈ 1e-5. Se añade un criterio para series largas: con al menos 40 variaciones, avisa si R² ≥ 0,10 y p < 0,001 (`validate.is_seasonal`). La serie ajustada de Bolivia sigue sin avisar (p = 0,30). Error 63.
+- **Tests:** `tests/test_import_mapping.py` y `test_seasonality_long_series_criterion`.
+- **Ficheros del usuario** (8-dic-2026): `010102_constantes.xlsx` y `020102_constantes.xlsx` son la **variación acumulada** (%) a precios constantes, no niveles, y el importador lo detecta. Los niveles a precios constantes estarán probablemente en los cuadros 01.01.01 y 02.01.01 del INE (base 1990).
+
+**Implementación (16.3).** `engine/countries/merge.py`.
+- **Modo por defecto** (respuesta del usuario del 8-dic-2026): **rellenar huecos**. Lo existente no se toca y lo importado solo entra en celdas vacías: periodos nuevos o columnas nuevas. Por columna se puede elegir también **reemplazar**, **empalmar** o **no importar**, o guardar todo como **serie aparte**.
+  - **Empalmar:** solo para columnas de niveles. Reescala lo importado con el cociente existente/importado y rellena los huecos (retropolación por tasas de variación). Primero era la mediana del cociente de todos los periodos comunes; desde el error 65 es el del primer año común, en la unión.
+- **`preview`:** por columna, da las celdas nuevas, el solapamiento, los valores que difieren, el cociente de niveles y los periodos nuevos. Avisa si los niveles difieren más de un 2 % en el solapamiento (otra base, escala o desestacionalización) y sugiere empalmar o serie aparte. También avisa si quedaría un hueco de periodos y rechaza mezclar frecuencias.
+- **Las celdas existentes se conservan como texto, sin reescribirlas:** las tres series de Bolivia salen idénticas byte a byte (test).
+- **Cabecera:** cada importación añade `# importado_N: col=…; periodos=…; modo=…; origen=…; fecha=…`, con los periodos en tramos (`1990Q1..2016Q4`).
+- **`strip_imports`** quita lo importado (celdas, columnas nuevas, filas que quedan vacías y líneas de cabecera). Lo que se reemplazó no se puede restaurar.
+- **`reapply_imports`** lo vuelve a poner sobre una serie regenerada.
+- **Bolivia** (`engine/tools/fetch_bolivia.py`):
+  - `build --check` compara después de quitar lo importado y lo lista: «al día (con datos importados: pi 2016Q1..2026Q4 [fill])». Si se reemplazaron valores de la descarga, dice «DESACTUALIZADO».
+  - `build` vuelve a aplicar lo importado sobre las series regeneradas: ya no se pierde.
+- **Ejemplo con el INE en base 1990:** su PIB 2017–2024 está en otra base y sin desestacionalizar, frente a la Y de Bolivia (base 2017, ajustada). El cociente de niveles sale lejos de 1 y la vista previa lo avisa; lo prudente es guardarlo como serie aparte.
+- **Tests:** `tests/test_import_merge.py`.
+
+**Implementación (16.4).** API y asistente.
+- **API** (`engine/countries/import_data.py`, registrada en `api.py`; plazos en `web/api/countries.php`): acciones sin estado `import_inspect` (lee el fichero en base64 y devuelve la tabla, los periodos y la propuesta de columnas), `import_preview` (construye el CSV con la correspondencia confirmada y lo compara con la serie de destino) e `import_apply` (fusiona y valida). Sobre un país guardado, `import_apply` crea un borrador (`extra.import.from_saved`) que se guarda con `save` y `replace`; nunca escribe en el paquete sin «Guardar». Sobre un borrador del asistente (`token`), lo actualiza y devuelve el borrador nuevo.
+- **Serie de destino por defecto:** la serie del país con la misma frecuencia (sin contar `*proyecciones*`), o una serie nueva si no la hay.
+- **Interfaz** (`web/assets/js/ui/import_data.js`): diálogo de 4 pasos (Fichero, Columnas, Vista previa, Verificación). Se abre con «Importar datos…» en «Gestionar países» o con «Importar de un Excel o CSV de otra fuente…» en el paso 2 del asistente; en el segundo caso termina con «Volver al asistente». «Cancelar» descarta el borrador creado.
+- **Niveles distintos:** si el cociente de niveles en el solapamiento se aleja más de un 2 % de 1, el modo propuesto para esa columna es **no importar** en lugar de rellenar. Con el PIB del INE a precios corrientes (miles de Bs) frente a la Y de Bolivia, el cociente es 0,0011. El usuario debe elegir «empalmar» o una serie aparte a propósito.
+- **Tests:** `tests/test_import_api.py` y el recorrido del importador en `web/tests/countries_test.html` (CSV con «;», coma decimal y «2017T1» que se fusiona en el borrador de ZZT).
+
+**Implementación (16.5).** Pruebas y manuales.
+- **Manuales:** «Importar datos de otras fuentes» en §8 de `manual.md` (formatos, los cuatro pasos, modos de fusión, procedencia) y dos filas en «Problemas frecuentes». En T13 de `manual_test.md`, recorrido con los cuadros 02.02.01 y 02.01.02 del INE, un CSV mensual del IPC en español y la entrada desde el asistente, con los valores esperados.
+- **Error 64:** al preparar el recorrido, una columna «Inflación interanual (%)» bajo el título «Índice de precios al consumidor» se tomaba por un índice. Ahora el nombre de la columna manda sobre el título. Test: `test_proposal_rate_column_under_index_title`.
+
+**Corrección (error 65, 9-dic-2026).** El empalme usaba la mediana del cociente existente/importado de todo el solapamiento. Con dos bases que crecen distinto (base 1990 y base 2017 de Bolivia: el cociente baja de 0,006864 en 2017 a 0,006522 en 2024), eso dejaba un salto de nivel de un 2 % en la unión. Ahora el factor es el cociente de las sumas del **primer año común** (4 trimestres, 12 meses o 1 año) para los periodos anteriores, y del último año común para los posteriores (`merge.splice_factors`). Es el método del INE y del Banco Mundial, y conserva la tasa de variación de lo importado hasta la unión. La vista previa muestra el factor («Empalme en la unión: × …»).
+
+### D-36 · Serie trimestral de Bolivia desde 1990 (9-dic-2026, aprobada por el usuario)
+
+**Problema.** La trimestral de Bolivia empezaba en 2017T1, porque el INE publica el año de referencia 2017 solo desde ese año (D-24). Con 34 trimestres es corta para los filtros y el Kalman (avisos `short_sample` y `kalman_short`). El usuario descargó a mano el cuadro **01.01.01** del INE: PIB a precios constantes por actividad económica según trimestre, 1990–2024, en miles de Bs de 1990.
+
+**Análisis.**
+- El PIB anual del Banco Mundial para 1990–2016 es **exactamente** esta serie de base 1990 reescalada con el cociente de 2017 (0,006864): los crecimientos coinciden al 0,0 %.
+- Las dos bases no crecen igual después de 2017. En 2020, −8,7 % en base 1990 y −12,7 % en base 2017; en 2024, +0,7 % y −1,1 %. El cociente cae un 5 % entre 2017 y 2024.
+- El cuadro está sin desestacionalizar: el trimestre explica el 75 % de sus variaciones.
+
+**Decisión.** Hay dos maneras de usarlo. (a) Por la descarga automática, retropolando `Y_nsa` y desestacionalizando todo el periodo. (b) Con el importador, empalmando solo en `Y_nsa`. Se elige la (a): empalmar la serie sin ajustar en la Y desestacionalizada mezclaría estacionalidades.
+- **Retropolación** (`fetch_bolivia.retropolate`): `Y_nsa` de 1990T1–2016T4 = base 1990 × cociente de las sumas de 2017 entre las dos bases (0,00686390032). Desde 2017 manda la base 2017, que no cambia ni un byte. La suma de los trimestres de 1990–2016 coincide con el PIB anual del WDI (diferencia relativa 3e-8, test).
+- **Desestacionalización:** el mismo STL robusto sobre ln Y, ahora sobre 1990–2025. Con más historia, el factor estacional cambia: la Y ajustada de 2017–2025 se mueve hasta un 2,3 % (sobre todo los cuartos trimestres). No queda estacionalidad residual (R² 0,04, p = 0,14).
+- **Fuente manual:** el cuadro no tiene URL fija. `download` lo copia desde `storage/fuentes/BOL/`, donde lo reconoce por su título (`find_ine1990`: «precios constantes», «trimestre», no «variación», con una fila «PIB a precios de mercado»). Lo anota en `manifest.json` con su SHA-256 como `ine/G_01.01.01_base1990.xlsx`. La copia congelada `tests/fixtures/bolivia_raw/2026-12-06/` lo incluye. Sin ese fichero, `build` genera la serie de 2017 exactamente como antes (test).
+- **Cabecera del CSV:** título, fuente y una línea `# empalme:` con el factor; `country.json` añade la fuente.
+- **Verificación:** `build` rehace ahora `validation.json` con las series nuevas; antes conservaba el informe viejo. Bolivia pasa de 3 avisos a 1 (2020T2–T3).
+- **Calibración:** no cambia, porque Y^P y los parámetros salen de la serie anual (`calibrate_bolivia --check`: al día).
+- **Tests:** `test_quarterly_retropolated_with_base_1990` y `test_find_ine1990_by_title` en `tests/test_bolivia_data.py`. Las pruebas de fusión siguen usando la serie de 2017 (`tests/fixtures/fuentes/bol_trimestral_2017_2025.csv`).
+- **Pendiente:** el cuadro 02.01.01 (por tipo de gasto, a precios constantes) añadiría C, G, I, X e IM trimestrales con el mismo método.

@@ -160,7 +160,7 @@ function renderTopbar(root, state) {
       ["ayuda.html?doc=test", "Manual de test", "Recorrido guiado para comprobar la aplicación, con valores esperados"],
       ["notas.html", "Notas sobre el paper", "Erratas del paper y de las hojas Excel, con su corrección"],
       ["ayuda.html?doc=errores", "Lista de errores", "Lista exhaustiva de errores de todas las procedencias"],
-      ["ayuda.html?doc=decisiones", "Decisiones (D-xx)", "Registro técnico de las decisiones de modelización D-01 a D-33"],
+      ["ayuda.html?doc=decisiones", "Decisiones (D-xx)", "Registro técnico de las decisiones de modelización D-01 a D-36"],
       ["ayuda.html?doc=desarrollo", "Errores del desarrollo", "Registro de errores propios del desarrollo y su corrección"],
     ].map(([href, text, title]) => `<a href="${href}" title="${title}">${text}</a>`).join("")}</div>`;
   helpMenu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => { helpMenu.open = false; }));

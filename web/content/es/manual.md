@@ -146,6 +146,7 @@ Esta sección se calcula en Python, bajo demanda. Se elige la vía y se pulsa **
   - Métodos: filtro HP (λ elegible), tendencia lineal y log-lineal, función de producción Cobb-Douglas y filtro de Kalman (con o sin curva de Phillips).
   - Gráficos: PIB observado y potencial, gap por método, sensibilidad a λ y tabla.
   - **Datos:** los del país activo (selector «País»). Cada país puede tener una serie anual, otra con proyecciones y otra trimestral.
+  - **Proyecciones (D-34):** la serie «con proyecciones» añade 2026–2031 con el crecimiento que prevé el FMI (WEO). No son datos ni una predicción de la aplicación: sirven para atenuar el sesgo de final de muestra de los filtros. En los gráficos se sombrean en gris («Proyección (no observado)»), y la tabla y «Usar» toman el último año observado.
   - **Ruptura estructural:** las fechas que declara el país. En Bolivia, 2011–2012 (fijación a 6,96 Bs/USD) y 2026 (flotación desde el 29-jun-2026). Los filtros pueden sesgarse cerca de esas fechas.
   - Los **datos sintéticos** llevan una franja roja: «DATOS SINTÉTICOS — no son datos reales de ningún país».
   - **Sin países guardados**, la sección muestra «No hay ningún país cargado», con el botón **«Importar un país…»**, y solo ofrece los datos sintéticos.
@@ -159,18 +160,18 @@ Cada vía permite llevar su Y^P anual a las secciones 1–4:
 
 ## 8. Datos de otros países
 
-Cada país es un **paquete** guardado en el servidor: sus series (anual, con proyecciones, trimestral), los valores que el modelo necesita (moneda, tipo de cambio nominal, régimen cambiario, rupturas, π*, α…), el último informe de verificación y, si se pide, su calibración para las secciones 1–4. Puede haber varios guardados a la vez; Bolivia es uno más y también se puede borrar.
+Cada país es un **paquete** guardado en el servidor: sus series (anual, con proyecciones, trimestral; una serie mensual se guarda convertida en trimestral), los valores que el modelo necesita (moneda, tipo de cambio nominal, régimen cambiario, rupturas, π*, α…), el último informe de verificación y, si se pide, su calibración para las secciones 1–4. Puede haber varios guardados a la vez; Bolivia es uno más y también se puede borrar.
 
 - **«País:»** (barra superior) elige el país activo. La sección 5 pasa a sus datos, y la aplicación pregunta si se carga también su calibración en las secciones 1–4.
 - **«Importar…»** abre un asistente de cinco pasos:
   1. **Origen.** Uno de estos tres:
      - **Descarga por código ISO3** (p. ej. PER), del Banco Mundial (WDI), el FMI (WEO), la Penn World Table y, si lo tiene, la tasa de política monetaria del BIS (no está para Bolivia ni para las economías dolarizadas). Requiere conexión; la primera vez tarda unos 40 s (se guarda la Penn World Table de todos los países) y después unos 5 s.
-     - **Subir un CSV** con el formato de la **plantilla** (botón para descargarla): columna `periodo` (2015, 2015Q1…) e `Y` obligatorias; tasas en fracción (0,05 = 5 %). Sirve para series trimestrales o de fuentes nacionales.
+     - **Subir un CSV** con el formato de la **plantilla** (botón para descargarla): columna `periodo` (2015, 2015Q1, 2015-01 o 2015M01) e `Y` obligatorias; tasas en fracción (0,05 = 5 %). Sirve para series trimestrales, mensuales (se convierten en trimestrales: ver abajo) o de fuentes nacionales.
      - **Restaurar una copia (zip)** exportada antes con «Exportar».
-  2. **Valores del modelo.** Cada campo trae una **sugerencia** con su motivo. Hay que indicar la **fuente** y las **unidades** de cada CSV. Se puede añadir otra serie. Aquí se elige también la **tasa para r̄** (ver abajo).
+  2. **Valores del modelo.** Cada campo trae una **sugerencia** con su motivo. Hay que indicar la **fuente** y las **unidades** de cada CSV. Se puede añadir otra serie (anual, trimestral o mensual). Si alguna era mensual, un recuadro resume cómo se convirtió y permite cambiar la regla de los flujos. Aquí se elige también la **tasa para r̄** (ver abajo).
   3. **Verificación.** Informe en tres niveles:
      - **Errores** (de estructura): impiden guardar. Por ejemplo, faltan `periodo` o `Y`, hay periodos repetidos o números no válidos.
-     - **Avisos de plausibilidad**: tasas en % en vez de fracción, saltos atípicos, huecos, identidad del gasto…
+     - **Avisos de plausibilidad**: tasas en % en vez de fracción, saltos atípicos, huecos, identidad del gasto, series trimestrales que parecen sin desestacionalizar…
      - **Avisos de coherencia con el modelo**: restricciones de la calibración de prueba (opcional).
 
      Arriba, «✔ Sin errores» o «✖ Hay errores». Con errores, «Siguiente →» queda desactivado; los avisos no bloquean: se leen, se corrigen si procede y se sigue. Una tabla indica qué métodos de la sección 5 permite cada serie.
@@ -193,6 +194,58 @@ Cada país es un **paquete** guardado en el servidor: sus series (anual, con pro
 - **Dónde se elige.** Tras «Comprobar con una calibración de prueba» (paso 3), una tabla compara todas las opciones: r̄, años de datos y la ψ de largo plazo que implica cada una frente a la observada. «Usar la opción marcada y recalibrar» la aplica. En un país guardado, **«Recalibrar…»** de «Gestionar» muestra la misma tabla.
 - **Dónde más se usa.** La misma serie entra en la regresión de la inversión y en la regla de Taylor de la vía B.
 - **Bolivia** sigue con la tasa activa (D-25), salvo que se cambie expresamente.
+
+**Series mensuales (D-33).** La aplicación trabaja con datos anuales y trimestrales. Un CSV mensual (periodos `2015-01`, `2015M01` o `2015M1`) se convierte en trimestral al subirlo, y solo se guarda el resultado:
+
+| Columnas | Regla |
+|---|---|
+| Flujos: Y, Y_nsa, C, G, I, Itot, X, IM | **Suma** de los tres meses (por defecto) o **media**, si la serie es un índice (p. ej. un índice mensual de actividad). Se elige al subir el fichero y se puede cambiar en el paso 2 |
+| K (stock de capital) | Último mes del trimestre |
+| Tasas, inflación, ratios, ln_tt, q, efp, ss, S, L y columnas desconocidas | Media de los tres meses |
+
+- **Solo cuentan los trimestres completos.** Los incompletos de los extremos (p. ej. el trimestre en curso) se descartan; los de en medio quedan vacíos y la verificación señala el hueco. Si falta un dato en un mes, ese valor del trimestre queda vacío: no se rellena nada.
+- **Rupturas:** una ruptura mensual escrita en la cabecera (`# rupturas: 2026-07`) pasa a su trimestre (2026Q3).
+- La cabecera del `trimestral.csv` guardado lleva `# agregado_de: mensual` y la regla de cada columna, y la verificación lo recuerda.
+
+**Países de la zona del euro (D-33).** Su política monetaria la decide el BCE para toda la zona, así que el asistente sugiere el **régimen fijo** desde el año de entrada (España: 1999) y una **ruptura** en ese año, tanto en la descarga como con un CSV. Se puede cambiar a «flexible». La tasa automática para r̄ es la del BCE desde la entrada.
+
+**Estacionalidad (D-33).** La aplicación no desestacionaliza. Si una serie trimestral de Y o de la demanda (C, G, I, X, IM) parece sin ajustar (el trimestre del año explica al menos el 25 % de sus variaciones con una prueba F significativa o, en series de diez años o más, al menos el 10 % con una prueba muy significativa), la verificación avisa: los filtros confundirían la estacionalidad con el ciclo. Lo indicado es subir la serie desestacionalizada; la original puede quedarse con el nombre `Y_nsa`.
+
+**Importar datos de otras fuentes (D-35).** Sirve para añadir a un país series descargadas a mano de un banco central o un instituto de estadística (p. ej. el INE o el BCB de Bolivia) **sin retocar el fichero**. Se abre de dos maneras:
+
+- **«Gestionar…» → «Importar datos…»** en la fila de un país guardado;
+- en el **paso 2 del asistente**, con «Importar de un Excel o CSV de otra fuente…» (al terminar, «Volver al asistente»).
+
+Admite **xlsx, xls, CSV y TXT** de hasta 8 MiB:
+
+- con títulos, notas al pie («Fuente:», «(p): Preliminar») y varias hojas;
+- con los periodos en filas o en columnas, en formatos como `2024`, `2024T1`, `I Trim. 2024`, `ene-24` o `Enero 2024`, o como fechas;
+- con el formato anidado del INE (una fila con el año, que se descarta por ser el total, y debajo sus trimestres);
+- con «;» como separador, coma decimal, puntos de miles y valores en %;
+- las series diarias (p. ej. el tipo de cambio) se convierten en medias mensuales.
+
+El diálogo tiene cuatro pasos:
+
+1. **Fichero.** Elige el fichero y, si tiene varias, la hoja. Un resumen dice lo que se ha entendido: título, unidades, frecuencia y periodos, filas descartadas y marcas de la fuente, como «(p)». Escribe la **fuente** (institución y cuadro); las **unidades** se rellenan con la línea «(En …)» del título si la hay.
+2. **Columnas.** Para cada serie del fichero, una propuesta de columna del modelo, con su confianza y su motivo:
+   - **Escala:** 0,01 si son % (el modelo usa fracciones), 0,001 para pasar de miles a millones…
+   - **Transformación:** un índice de precios se convierte en inflación interanual; también se puede calcular la variación respecto al periodo anterior.
+   - **Avisos:** precios corrientes (el modelo usa volúmenes), tablas de variaciones (%) que no sirven para niveles, columnas elegidas dos veces…
+
+   Lo que no tenga correspondencia queda en «— ignorar —». Todo se puede cambiar.
+3. **Vista previa.** Elige la **serie de destino**: la del país con la misma frecuencia (se fusiona por periodo) o una **serie nueva** con su nombre. Una serie mensual se convierte en trimestral con las reglas de arriba. Por columna se ve cuántas celdas son nuevas, cuántas coinciden con datos existentes y cuántas difieren, y se elige el modo:
+
+   | Modo | Qué hace |
+   |---|---|
+   | **Rellenar huecos** (por defecto) | Lo existente no se toca; lo importado solo entra en celdas vacías (periodos o columnas nuevas) |
+   | **Empalmar** | Solo para niveles (Y, C, G, I, X, IM, K…): reescala lo importado con el cociente del primer año común (la unión) y rellena los huecos con sus tasas de variación. La vista previa muestra el factor |
+   | **Reemplazar** | Lo importado sustituye a lo existente en los periodos comunes |
+   | **No importar** | La columna se ignora |
+
+   Si en los periodos comunes los niveles difieren más de un 2 % (otra base, otra escala, precios corrientes o sin desestacionalizar), se avisa y el modo propuesto es **no importar**: hay que elegir «empalmar» o una serie nueva a propósito.
+4. **Verificación.** El informe del paso 3 del asistente con los datos ya fusionados. **«Guardar en …»** escribe el país (la página se recarga); «Cancelar» lo deja como estaba.
+
+**Procedencia.** La cabecera de la serie guarda cada importación (`# importado_1: col=…; periodos=…; modo=…; origen=…; fecha=…`). En Bolivia, `fetch_bolivia build --check` compara solo las columnas de la descarga automática e informa de las importadas, y `build` las conserva al regenerar. Conviene guardar los ficheros originales en `storage/fuentes/<ISO3>/`: la aplicación no los toca.
 
 ---
 
@@ -224,6 +277,8 @@ Cada país es un **paquete** guardado en el servidor: sus series (anual, con pro
 | El Kalman tarda unos segundos | Es normal: se carga statsmodels (≈ 4 s) |
 | La descarga de un país falla | Comprueba la conexión a internet. Si una fuente no responde, se puede subir el CSV a mano con la plantilla |
 | En el paso 3 del asistente, «Siguiente →» está desactivado | El informe tiene errores («✖ Hay errores»): corrígelos en el CSV o completa la fuente y las unidades en el paso 2 |
+| El importador no reconoce los periodos | Comprueba que estén en la primera columna o en una fila de cabecera, en un formato como `2024`, `2024T1`, `ene-24` o `2024-01`. Las filas de notas y de totales se descartan solas |
+| En «Importar datos…», «Vista previa →» está desactivado | No hay ninguna columna asignada o hay una asignada dos veces. Una tabla de variaciones (%) no se puede asignar a niveles como Y: busca el cuadro en niveles |
 | No aparece ningún país | Se borraron todos: usa «Importar…». Bolivia se reconstruye con `.venv/bin/python -m engine.tools.fetch_bolivia build` y `engine.tools.calibrate_bolivia` |
 
 Para comprobar la aplicación paso a paso, usa el **Manual de test**.

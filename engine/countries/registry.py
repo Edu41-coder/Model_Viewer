@@ -314,8 +314,10 @@ def read_staging(token: str, root: Path | None = None) -> tuple[dict, dict[str, 
 
 
 def update_staging(token: str, meta: dict | None = None, files: dict[str, str] | None = None,
-                   root: Path | None = None) -> None:
-    old_meta, old_files, extra = read_staging(token, root)
+                   root: Path | None = None, extra: dict | None = None) -> None:
+    """Actualiza un borrador. `extra`, si se da, sustituye al guardado."""
+    old_meta, old_files, old_extra = read_staging(token, root)
+    extra = old_extra if extra is None else extra
     d = staging_dir(token, root)
     for fname, text in (files or {}).items():
         stem, dot, ext = fname.rpartition(".")

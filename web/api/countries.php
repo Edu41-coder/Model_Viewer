@@ -15,6 +15,7 @@ const MV_COUNTRIES_TIMEOUT = [
     'upload' => 60, 'upload_package' => 60, 'update' => 60,
     'list' => 30, 'get' => 30, 'template' => 30, 'discard' => 30, 'delete' => 30,
     'export' => 30, 'remove_calibration' => 30, 'cache' => 30,
+    'import_inspect' => 60, 'import_preview' => 60, 'import_apply' => 90,   // D-35
 ];
 
 $req = mv_read_request(MV_COUNTRIES_MAX_BODY);

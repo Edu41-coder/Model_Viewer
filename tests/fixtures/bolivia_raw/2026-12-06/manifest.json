@@ -175,6 +175,13 @@
    "url": "https://www.ine.gob.bo/referencia2017/CUADROS/pagina_web/G_03.03.xlsx",
    "bytes": 82800,
    "sha256": "2028530762ea28236cf1284e333dd88fab832713d7bc40b9e1b0d3da9d44c203"
+  },
+  {
+   "source": "ine",
+   "file": "ine/G_01.01.01_base1990.xlsx",
+   "url": "manual: storage/fuentes/BOL/010101_PIB_Actividad_bolivianos.xlsx",
+   "bytes": 53179,
+   "sha256": "49715e8faa159d90da60084f3a22af51a26fe17e409d69a54b8285bc8b70ac9c"
   }
  ]
 }

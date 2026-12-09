@@ -2,6 +2,8 @@
 
 **Qué muestra.** El PIB observado (línea negra) y el PIB potencial estimado con cada método estadístico elegido. Las franjas sombreadas marcan los periodos cercanos a una **ruptura estructural**: en Bolivia, el inicio del tipo fijo en 2011–2012 y el paso a la flotación en junio de 2026 (D-14). Cerca de esas fechas, los filtros pueden sesgarse.
 
+**Años proyectados (D-34).** Con la serie «con proyecciones», los años 2026–2031 se sombrean en gris con el rótulo «Proyección (no observado)». No son datos ni una predicción de la aplicación: el PIB de esos años crece al ritmo que prevé el FMI (WEO), y se añaden solo para atenuar el sesgo de final de muestra de los filtros. El potencial dibujado en esa franja es el de los filtros sobre esa proyección.
+
 ## Métodos
 
 | Método | Cómo se estima $Y^P$ |

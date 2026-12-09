@@ -3,6 +3,7 @@
 // Tras guardar o borrar un país la página se recarga: los presets de los países se incrustan
 // en index.php y así la lista queda siempre al día.
 import { escapeHtml, fmtNum } from "./format.js";
+import { openImportData } from "./import_data.js";
 
 const API = "api/countries.php";
 const TOAST_KEY = "model_viewer.toast";
@@ -54,6 +55,12 @@ export function showPendingToast(toast) {
   if (t) { sessionStorage.removeItem(TOAST_KEY); setTimeout(() => toast(t), 300); }
 }
 
+/** Recarga la página con un mensaje para el arranque (p. ej. tras guardar datos importados). */
+export function reloadWithMessage(message) {
+  if (message) sessionStorage.setItem(TOAST_KEY, message);
+  location.reload();
+}
+
 function reloadWith(store, mutate, message) {
   const st = structuredClone(store.get());
   mutate(st);
@@ -66,7 +73,7 @@ function reloadWith(store, mutate, message) {
 
 const kb = (b) => (b >= 1048576 ? `${fmtNum(b / 1048576, 1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
-function el(tag, attrs = {}, ...kids) {
+export function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "on") for (const [ev, f] of Object.entries(v)) e.addEventListener(ev, f);
@@ -138,7 +145,7 @@ const STAGE = { estructura: "Estructura", plausibilidad: "Plausibilidad", modelo
 const METHOD_NAMES = { filtros: "HP y tendencias", production: "Función de producción", kalman: "Kalman",
   kalman_phillips: "Kalman con Phillips", route_B: "Vía B" };
 
-function reportView(rep, calibration) {
+export function reportView(rep, calibration) {
   const box = el("div", { className: "val-report" });
   if (!rep) return box;
   const c = rep.counts;
@@ -184,6 +191,11 @@ function reportView(rep, calibration) {
 
 // ------------------------------------------------------------------ tasa para r̄ (D-32)
 
+// D-33 (a): regla para los flujos de un CSV mensual
+const FLOWS_LABEL = { sum: "suma de los tres meses (flujos)", mean: "media de los tres meses (índices)" };
+const FLOWS_HELP = "Y, C, G, I, Itot, X e IM: suma si son flujos del mes (millones en el mes); media si son "
+  + "índices (p. ej. un índice de actividad). Las tasas y ratios se promedian y K toma el último mes. "
+  + "Solo cuentan los trimestres completos; la aplicación guarda la serie trimestral.";
 const RATE_LABEL = {
   auto: "Automática", policy: "Tasa de política monetaria (BIS)", deposit: "Tasa pasiva (depósitos)",
   lending: "Tasa activa", implied: "Implícita por la inversión observada", manual: "Valor manual",
@@ -322,7 +334,7 @@ export function openWizard(store, ctx) {
         "aria-label": "Código ISO3 del país", on: { input: () => { iso.value = iso.value.toUpperCase().replace(/[^A-Z]/g, ""); } } });
       body.append(
         el("p", {}, "Se descargan del Banco Mundial (WDI), el FMI (WEO) y la Penn World Table las series anuales que necesita la aplicación. ",
-          "La serie trimestral, si la tienes, se añade después como CSV."),
+          "La serie trimestral o mensual, si la tienes, se añade después como CSV (la mensual se convierte en trimestral)."),
         el("label", {}, "Código ISO 3166-1 alfa-3: ", iso),
         el("p", { className: "muted" }, "Ejemplos: PER (Perú), PRY (Paraguay), ARG (Argentina), CHL (Chile), COL (Colombia), ECU (Ecuador), MEX (México). ",
           "La primera descarga puede tardar ≈ 40 s (se guarda la Penn World Table para todos los países); las siguientes, ≈ 5 s."));
@@ -337,6 +349,7 @@ export function openWizard(store, ctx) {
         on: { input: () => { iso.value = iso.value.toUpperCase().replace(/[^A-Z]/g, ""); } } });
       const name = el("input", { type: "text", maxLength: 80, placeholder: "Paraguay" });
       const file = el("input", { type: "file", accept: ".csv,text/csv", multiple: true });
+      const fl = flowsSelect();
       const tpl = el("a", { href: "#", textContent: "Descargar la plantilla CSV", on: { click: async (e) => {
         e.preventDefault();
         const t = await call("Preparando la plantilla…", () => api({ action: "template" }));
@@ -347,9 +360,11 @@ export function openWizard(store, ctx) {
       body.append(
         el("label", {}, "Código ISO3: ", iso), el("label", {}, "Nombre: ", name),
         el("label", {}, "Ficheros CSV (uno por frecuencia; hasta 4): ", file),
+        el("div", { className: "wiz-field" }, el("label", {}, "Si un CSV es mensual, sus flujos se agregan por: ", fl),
+          el("div", { className: "hint" }, FLOWS_HELP)),
         el("ul", { className: "muted rules" },
           el("li", {}, "Separador: coma; decimales: punto; celdas vacías si falta un dato."),
-          el("li", {}, "Primera columna «periodo»: 1995 (anual) o 1995Q1 (trimestral), consecutivos y en orden."),
+          el("li", {}, "Primera columna «periodo»: 1995 (anual), 1995Q1 (trimestral) o 1995-01 / 1995M01 (mensual), consecutivos y en orden."),
           el("li", {}, "«Y» (PIB real) es obligatoria; las tasas van en fracción (0.05 = 5 %)."),
           el("li", {}, "Las líneas «# fuente:» y «# unidades:» se pueden escribir en el paso siguiente.")),
         el("p", {}, tpl));
@@ -357,9 +372,9 @@ export function openWizard(store, ctx) {
         if (!/^[A-Z]{3}$/.test(iso.value)) { setStatus("Escribe el código ISO3 del país (tres letras).", "val-bad"); return; }
         if (!file.files.length) { setStatus("Elige al menos un fichero CSV.", "val-bad"); return; }
         const files = [];
-        for (const f of file.files) files.push({ name: f.name, text: await f.text() });
+        for (const f of file.files) files.push({ name: f.name, text: await f.text(), flows: fl.value });
         const r = await call("Subiendo y verificando…", () => api({ action: "upload", iso3: iso.value, name: name.value, files }));
-        if (r) { draft = r; step = 1; render(); }
+        if (r) { keepMonthly(r, files); draft = r; step = 1; render(); }
       }, "primary"));
     } else {
       const file = el("input", { type: "file", accept: ".zip,application/zip" });
@@ -374,6 +389,47 @@ export function openWizard(store, ctx) {
         if (r) { draft = r; step = 1; render(); }
       }, "primary"));
     }
+  }
+
+  // ---------------------------------------------------------------- series mensuales (D-33 a)
+  // Python convierte un CSV mensual en trimestral al subirlo y solo guarda el resultado; el texto
+  // mensual se conserva aquí, mientras el asistente está abierto, para poder cambiar la regla de
+  // los flujos (suma ↔ media) sin volver a elegir el fichero.
+  const monthlySrc = {};                 // "trimestral.csv" → {name, text}
+  function flowsSelect(value = "sum") {
+    const s = el("select", { "aria-label": "Agregación de los flujos mensuales" });
+    for (const [v, t] of Object.entries(FLOWS_LABEL)) s.append(new Option(t, v));
+    s.value = value;
+    return s;
+  }
+  function keepMonthly(r, files) {
+    for (const f of files) {
+      const target = r.added?.[f.name.slice(0, 80)];
+      if (target && r.aggregated?.[f.name.slice(0, 80)]) monthlySrc[target] = { name: f.name, text: f.text };
+      else if (target) delete monthlySrc[target];
+    }
+  }
+  function aggregationBox() {
+    const aggs = Object.entries(draft.extra?.aggregations || {}).filter(([n]) => draft.files[n]);
+    if (!aggs.length) return null;
+    const fs = el("fieldset", { className: "agg-fs" }, el("legend", {}, "Series convertidas de mensual a trimestral (D-33)"));
+    for (const [n, a] of aggs) {
+      const src = monthlySrc[n];
+      const sel = flowsSelect(a.flows);
+      sel.disabled = !src || busy;
+      sel.addEventListener("change", async () => {
+        await saveValues(false);
+        const files = [{ name: src.name, text: src.text, flows: sel.value, dataset: n.replace(/\.csv$/, "") }];
+        const r = await call("Volviendo a agregar…", () => api({ action: "upload", token: draft.token, files }));
+        if (r) { keepMonthly(r, files); draft = r; render(); }
+      });
+      fs.append(el("div", { className: "wiz-field" },
+        el("b", {}, `${n} ← ${a.source}`),
+        el("ul", { className: "muted rules" }, ...(a.text || []).map((t) => el("li", {}, t))),
+        el("label", {}, "Flujos: ", sel),
+        src ? null : el("span", { className: "hint" }, " Para cambiarlo, vuelve a subir el fichero mensual.")));
+    }
+    return fs;
   }
 
   // ---------------------------------------------------------------- 2. valores del modelo
@@ -434,15 +490,26 @@ export function openWizard(store, ctx) {
         el("label", {}, "Fuente: ", fu), el("label", {}, "Unidades: ", un)));
     }
     const add = el("input", { type: "file", accept: ".csv,text/csv" });
-    fs.append(el("div", { className: "wiz-field" }, el("label", {}, "Añadir otra serie (p. ej. la trimestral): ", add)));
+    const addFl = flowsSelect();
+    fs.append(el("div", { className: "wiz-field" }, el("label", {}, "Añadir otra serie (p. ej. la trimestral o la mensual): ", add),
+      el("label", {}, " Flujos de una serie mensual: ", addFl)));
     add.addEventListener("change", async () => {
       if (!add.files.length) return;
       await saveValues(false);
-      const r = await call("Subiendo…", async () => api({ action: "upload", token: draft.token,
-        files: [{ name: add.files[0].name, text: await add.files[0].text() }] }));
-      if (r) { draft = r; render(); }
+      const files = [{ name: add.files[0].name, text: await add.files[0].text(), flows: addFl.value }];
+      const r = await call("Subiendo…", () => api({ action: "upload", token: draft.token, files }));
+      if (r) { keepMonthly(r, files); draft = r; render(); }
     });
+    fs.append(el("div", { className: "wiz-field" },
+      el("button", { type: "button", textContent: "Importar de un Excel o CSV de otra fuente…", disabled: busy,
+        title: "Ficheros tal como los publican el INE, el banco central…: la aplicación propone las columnas y los fusiona por periodo (D-35)",
+        on: { click: async () => {
+          await saveValues(false);
+          openImportData({ token: draft.token, name: draft.meta.name, onDone: (d) => { if (d) { draft = d; render(); } } });
+        } } })));
     body.append(fs);
+    const agg = aggregationBox();
+    if (agg) body.append(agg);
     actions.append(btn("Cancelar", close), btn("Verificar →", async () => { if (await saveValues(true)) { step = 2; render(); } }, "primary"));
   }
 
@@ -649,6 +716,9 @@ export function openManager(store, ctx) {
             on: { click: () => { useCountry(store, ctx, c); dlg.close(); } } }),
           el("button", { type: "button", textContent: "Exportar", title: "Descargar una copia (zip) para guardarla o pasarla a otro ordenador",
             on: { click: () => call(`Exportando ${c.name}…`, () => exportCountry(c.iso3)) } }),
+          el("button", { type: "button", textContent: "Importar datos…",
+            title: "Añadir datos de un Excel o CSV de otra fuente (INE, banco central…) a sus series (D-35)",
+            on: { click: () => openImportData({ iso3: c.iso3, name: c.name }) } }),
           el("button", { type: "button", textContent: c.has_calibration ? "Recalibrar…" : "Calibrar…",
             title: "Elige la tasa para r̄ y genera la calibración para las secciones 1–4 (≈ 10 s)",
             on: { click: () => openRate(c) } }),

@@ -213,7 +213,9 @@ def _scan_csv(name: str, text: str, rep: Report) -> bool:
                 bad_num.append((c, p, v))
     if bad_per:
         rep.error("estructura", "period_format", "Periodos no válidos", file=name, periods=bad_per,
-                  hint="Formato 1995 (anual) o 1995Q1 (trimestral).")
+                  hint="Formato 1995 (anual) o 1995Q1 (trimestral). Una serie mensual "
+                       "(1995-01, 1995M01) se sube desde el asistente de importación, que la "
+                       "convierte en trimestral (D-33); no se pueden mezclar frecuencias.")
         ok = False
     if long_rows:
         rep.error("estructura", "row_length", "Filas con más valores que columnas", file=name,
@@ -297,6 +299,17 @@ def _first_token(v) -> str:
 # Bolivia (Y ajustada: R² 0,12 y p = 0,30; Y_nsa: R² 0,36 y p = 0,0045)
 SEASONAL_COLUMNS = ("Y", "C", "G", "I", "Itot", "X", "IM")
 SEASONAL_R2, SEASONAL_P, SEASONAL_MIN_OBS = 0.25, 0.01, 12
+# series largas (D-35, 16.2): con ≥ 40 variaciones, el ruido (p. ej. la inflación de los 90 en un
+# PIB nominal) baja el R² aunque la estacionalidad sea evidente; basta R² ≥ 0,10 con p < 0,001
+SEASONAL_LONG_N, SEASONAL_LONG_R2, SEASONAL_LONG_P = 40, 0.10, 0.001
+
+
+def is_seasonal(t: dict | None) -> bool:
+    """Criterio del aviso de estacionalidad (D-33; ampliado para series largas en D-35)."""
+    if not t:
+        return False
+    return (t["r2"] >= SEASONAL_R2 and t["p"] < SEASONAL_P) or \
+        (t["n"] >= SEASONAL_LONG_N and t["r2"] >= SEASONAL_LONG_R2 and t["p"] < SEASONAL_LONG_P)
 
 
 def seasonal_test(periods: list[str], x: np.ndarray) -> dict | None:
@@ -329,7 +342,7 @@ def _seasonality(name: str, ds: Dataset, rep: Report) -> None:
         if c not in ds.columns:
             continue
         t = seasonal_test(ds.periods, ds.columns[c])
-        if t and t["r2"] >= SEASONAL_R2 and t["p"] < SEASONAL_P:
+        if is_seasonal(t):
             rep.warn("plausibilidad", "seasonal",
                      f"{c} parece sin desestacionalizar: el trimestre del año explica el "
                      f"{100 * t['r2']:.0f} % de sus variaciones (prueba F, p = "
@@ -617,6 +630,9 @@ def validate_package(meta: dict, files: dict[str, str], preset: dict | None = No
             continue
         if not _check_Y(fname, ds, rep):
             continue
+        if ds.meta.get("agregado_de", "").lower() == "mensual":     # D-33 (a)
+            rep.info("estructura", "from_monthly", "Serie trimestral obtenida de datos mensuales "
+                     f"({ds.meta.get('agregacion') or 'sin detalle'})", file=fname)
         datasets[stem] = ds
         summary[stem] = _plausibility(fname, ds, meta, rep)
     _annual_vs_quarterly(datasets, rep)

@@ -1,6 +1,6 @@
 # Vía C — Tabla y «Usar este $Y^P$»
 
-**Qué muestra.** Para cada método, el PIB potencial y la brecha del último periodo disponible. Con datos trimestrales, aparece también el **$Y^P$ anual** que usan los modelos, igual a 4 veces el trimestral (D-21).
+**Qué muestra.** Para cada método, el PIB potencial y la brecha del último periodo **observado**. Con la serie «con proyecciones», los años proyectados del FMI no cuentan: la tabla usa el último año con datos (2025) y una nota da, solo como información, el $Y^P$ al final de la proyección (D-34). Con datos trimestrales, aparece también el **$Y^P$ anual** que usan los modelos, igual a 4 veces el trimestral (D-21).
 
 **Botón «Usar».** Copia ese $Y^P$ a las secciones 1–4 (economía abierta, cerrada, estado estacionario y dinámica). Así se **reescalan los niveles** (PIB, consumo, exportaciones… en millones de Bs), pero **no cambian los resultados en %**, porque el modelo está escrito en desviaciones respecto a $Y^P$.
 

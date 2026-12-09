@@ -2,8 +2,8 @@
  "ok": true,
  "counts": {
   "error": 0,
-  "warning": 3,
-  "info": 4
+  "warning": 1,
+  "info": 3
  },
  "items": [
   {
@@ -35,24 +35,10 @@
    "hint": "¿Cambio de base o de unidades sin empalmar? Si es real (crisis, guerra), márcalo como ruptura."
   },
   {
-   "level": "warning",
-   "stage": "plausibilidad",
-   "code": "short_sample",
-   "message": "Solo 34 periodos con PIB: los filtros necesitan al menos 40",
-   "file": "trimestral.csv"
-  },
-  {
    "level": "info",
    "stage": "plausibilidad",
    "code": "production_missing",
    "message": "Sin empleo (L) y capital (K) o inversión (I) no se puede usar la función de producción",
-   "file": "trimestral.csv"
-  },
-  {
-   "level": "warning",
-   "stage": "plausibilidad",
-   "code": "kalman_short",
-   "message": "Solo 34 periodos: el filtro de Kalman es poco fiable con menos de 40",
    "file": "trimestral.csv"
   },
   {
@@ -61,12 +47,6 @@
    "code": "route_b_missing",
    "message": "La vía B (inversión del modelo) necesita inflación (pi) y tasa de interés (i)",
    "file": "trimestral.csv"
-  },
-  {
-   "level": "info",
-   "stage": "modelo",
-   "code": "no_calibration",
-   "message": "Sin calibración propia: las restricciones del modelo se comprobarán si generas el preset del país"
   }
  ],
  "datasets": {
@@ -156,18 +136,18 @@
   },
   "trimestral": {
    "frequency": "trimestral",
-   "n": 34,
-   "first": "2017Q1",
+   "n": 142,
+   "first": "1990Q1",
    "last": "2025Q2",
-   "observed": 34,
+   "observed": 142,
    "columns": [
     "Y",
     "Y_nsa"
    ],
    "methods": {
-    "filtros": false,
+    "filtros": true,
     "production": false,
-    "kalman": false,
+    "kalman": true,
     "kalman_phillips": false,
     "route_B": false
    }

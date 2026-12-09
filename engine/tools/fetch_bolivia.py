@@ -18,11 +18,14 @@ Fuentes (URL fijas, sin datos del usuario en las peticiones):
   - Penn World Table 11.0 (Dataverse, doi:10.34894/FABVLR): capital, empleo, participación
     del trabajo, depreciación.
   - INE Bolivia, PIB trimestral, año de referencia 2017 (cuadro 03.03, volumen encadenado).
+  - INE Bolivia, PIB trimestral a precios constantes de 1990 (cuadro 01.01.01), descargado a mano
+    por el usuario (no tiene URL fija): ``download`` lo copia de storage/fuentes/BOL/ (D-36).
 
 Salidas (paquete BOL):
   anual.csv                       observado (1960–2025)
   anual_con_proyecciones.csv      ídem + 2026–2031 con el crecimiento del WEO
-  trimestral.csv                  INE base 2017, desestacionalizado (STL) y original
+  trimestral.csv                  INE base 2017, retropolado a 1990 con la base 1990 (D-36),
+                                  desestacionalizado (STL) y original
   country.json                    metadatos y valores del modelo (BOLIVIA_META)
 
 Los ficheros descargados son datos no confiables: JSON se lee con json; xlsx con openpyxl
@@ -43,6 +46,7 @@ from pathlib import Path
 import numpy as np
 
 from engine.countries import registry
+from engine.countries.merge import reapply_imports, strip_imports
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "storage" / "cache" / "raw" / "BOL"            # descargas nuevas
@@ -100,6 +104,12 @@ IMF_INDICATORS = {"NGDP_RPCH": "Crecimiento del PIB real (%)",
                   "LUR": "Desempleo (%)"}
 PWT_URL = "https://dataverse.nl/api/access/datafile/554105"          # pwt110.xlsx
 INE_URL = "https://www.ine.gob.bo/referencia2017/CUADROS/pagina_web/G_03.03.xlsx"
+# D-36: PIB trimestral base 1990 (cuadro 01.01.01), fuente manual: el usuario lo deja en
+# storage/fuentes/BOL/ y `download` lo copia a la descarga con su sha256
+FUENTES = ROOT / "storage" / "fuentes" / ISO3
+INE1990_FILE = "ine/G_01.01.01_base1990.xlsx"
+INE1990_LABEL = ("INE Bolivia, cuadro 01.01.01 'Producto interno bruto a precios constantes por "
+                 "actividad económica según trimestre' (miles de Bs de 1990)")
 
 BREAKS_ANNUAL = "2012, 2026"
 BREAKS_QUARTERLY = "2011Q4, 2026Q3"
@@ -139,8 +149,41 @@ def download(date: str | None = None) -> Path:
         manifest["files"].append({"source": source, "file": f"{source}/{name}", "url": url,
                                   "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
         print(f"  {source}/{name}: {len(data)} bytes")
+    src = find_ine1990(FUENTES)
+    if src is None:
+        print("  aviso: no hay cuadro 01.01.01 (base 1990) en storage/fuentes/BOL/: la serie "
+              "trimestral empezará en 2017 (D-36)")
+    else:
+        data = src.read_bytes()
+        (base / "ine").mkdir(parents=True, exist_ok=True)
+        (base / INE1990_FILE).write_bytes(data)
+        manifest["files"].append({"source": "ine", "file": INE1990_FILE,
+                                  "url": f"manual: storage/fuentes/{ISO3}/{src.name}",
+                                  "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+        print(f"  {INE1990_FILE}: {len(data)} bytes (copiado de {src.name})")
     (base / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     return base
+
+
+def find_ine1990(folder: Path) -> Path | None:
+    """El cuadro 01.01.01 del INE (PIB a precios constantes de 1990) entre los ficheros del
+    usuario: se reconoce por el título, no por el nombre del fichero."""
+    from engine.countries.tabular import TableError, read_table
+    for f in sorted(folder.glob("*.xls*")) if folder.is_dir() else []:
+        try:
+            t = read_table(f.read_bytes(), f.name)
+        except (TableError, OSError):
+            continue
+        title = " ".join(t.title).upper()
+        if "PRECIOS CONSTANTES" in title and "TRIMESTRE" in title and "VARIACI" not in title \
+                and any(_is_gdp(c) for c in t.columns):
+            return f
+    return None
+
+
+def _is_gdp(name: str) -> bool:
+    from engine.countries.mapping import norm
+    return norm(name).startswith("pib a precios de mercado")
 
 
 def latest_raw(base: Path | None = None) -> Path:
@@ -211,6 +254,43 @@ def read_ine_quarterly(raw: Path) -> tuple[list[str], list[float]]:
             periods.append(f"{year}Q{roman[q]}")
             values.append(float(gdp[j]))
     return periods, values
+
+
+def read_ine1990(raw: Path) -> tuple[list[str], list[float]] | None:
+    """Cuadro 01.01.01 (base 1990, formato anidado: año y sus trimestres) → PIB a precios de
+    mercado por trimestre. None si la descarga no lo trae (D-36)."""
+    f = raw / INE1990_FILE
+    if not f.is_file():
+        return None
+    from engine.countries.periods import interpret
+    from engine.countries.tabular import read_table
+    t = read_table(f.read_bytes(), f.name)
+    pr = interpret(t.labels)
+    if pr.frequency != "trimestral":
+        raise ValueError(f"{INE1990_FILE}: se esperaba una serie trimestral")
+    j = next(k for k, c in enumerate(t.columns) if _is_gdp(c))
+    out = [(p, v) for p, v in zip(pr.periods, t.values[j]) if p and v is not None]
+    return [p for p, _ in out], [float(v) for _, v in out]
+
+
+def retropolate(periods: list[str], values: list[float], old: tuple[list[str], list[float]]
+                ) -> tuple[list[str], list[float], dict | None]:
+    """D-36: alarga la serie base 2017 hacia atrás con la base 1990, reescalada con el cociente
+    del primer año común (como el WDI y el INE: el empalme en la unión conserva las tasas de
+    variación de la base 1990 hasta 2017)."""
+    if old is None:
+        return periods, values, None
+    op, ov = old
+    first_year = periods[0][:4]
+    q = [p for p in periods if p.startswith(first_year)]
+    if len(q) != 4 or not all(p in op for p in q):
+        raise ValueError(f"La base 1990 no cubre el año {first_year} completo: no se puede empalmar")
+    new = dict(zip(periods, values))
+    factor = sum(new[p] for p in q) / sum(ov[op.index(p)] for p in q)
+    back = [(p, v * factor) for p, v in zip(op, ov) if p < periods[0]]
+    info = {"factor": factor, "first": back[0][0], "last": back[-1][0], "year": first_year} \
+        if back else None
+    return [p for p, _ in back] + periods, [v for _, v in back] + values, info
 
 
 # --------------------------------------------------------------------------- construcción
@@ -368,24 +448,38 @@ def annual_header(raw: Path, projections: bool, t: dict) -> list[str]:
 def build_quarterly(raw: Path) -> str:
     from statsmodels.tsa.seasonal import STL
     periods, y_nsa = read_ine_quarterly(raw)
+    periods, y_nsa, splice = retropolate(periods, y_nsa, read_ine1990(raw))
     ly = np.log(np.array(y_nsa))
     res = STL(ly, period=4, robust=True).fit()
     y_sa = np.exp(ly - res.seasonal)
     manifest = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))
+    source = ("# fuente: INE Bolivia, cuadro 03.03 'Medidas de volumen encadenadas del PIB por "
+              "tipo de gasto según trimestre' (" + INE_URL + "); cifras 2022–2025 preliminares")
+    if splice:
+        source += f"; {splice['first']}–{splice['last']}: {INE1990_LABEL}, descarga manual"
     header = [
-        "# titulo: Bolivia — PIB trimestral (INE, año de referencia 2017, volumen encadenado)",
-        "# fuente: INE Bolivia, cuadro 03.03 'Medidas de volumen encadenadas del PIB por tipo "
-        "de gasto según trimestre' (" + INE_URL + "); cifras 2022–2025 preliminares",
+        "# titulo: Bolivia — PIB trimestral (INE, año de referencia 2017, volumen encadenado"
+        + ("; retropolado a 1990 con la base 1990)" if splice else ")"),
+        source,
         f"# fecha_descarga: {manifest['date']}",
         "# frecuencia: trimestral",
         "# sintetico: no",
         f"# rupturas: {BREAKS_QUARTERLY}",
         f"# regimen: {REGIME_NOTE}",
         "# unidades: Y y Y_nsa en millones de Bs, año de referencia 2017, por trimestre",
-        "# notas: Y está desestacionalizado con STL robusto sobre ln Y (periodo 4) porque el "
-        "INE no publica la serie ajustada en este cuadro; Y_nsa es la serie original. La serie "
-        "empieza en 2017: es corta para el Kalman y la función de producción (D-24).",
     ]
+    if splice:
+        header.append(f"# empalme: Y_nsa {splice['first']}..{splice['last']} = base 1990 × "
+                      f"{splice['factor']:.10g} (cociente de {splice['year']} entre las dos "
+                      "bases, como el WDI; D-36)")
+    header.append(
+        "# notas: Y está desestacionalizado con STL robusto sobre ln Y (periodo 4) porque el "
+        "INE no publica la serie ajustada en este cuadro; Y_nsa es la serie original"
+        + (f" (antes de {splice['year']}, la base 1990 reescalada). Las dos bases no crecen "
+           "igual después de 2017 (2020: −8,7 % en base 1990 y −12,7 % en base 2017): desde "
+           f"{splice['year']} manda la base 2017 (D-36)." if splice else
+           ". La serie empieza en 2017: es corta para el Kalman y la función de producción "
+           "(D-24)."))
     rows = [[p, a, b] for p, a, b in zip(periods, y_sa, y_nsa)]
     return _write_csv(None, header, ["Y", "Y_nsa"], rows)
 
@@ -399,11 +493,15 @@ OUTPUTS = {
 
 def country_meta(raw: Path) -> dict:
     date = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))["date"]
-    return {**BOLIVIA_META, "downloaded": date}
+    meta = {**BOLIVIA_META, "downloaded": date}
+    if (raw / INE1990_FILE).is_file():           # D-36
+        meta["sources"] += "; INE Bolivia (PIB trimestral base 1990, cuadro 01.01.01, para 1990–2016)"
+    return meta
 
 
 def build(check: bool = False, raw: Path | None = None) -> int:
-    """Construye (o comprueba) el paquete BOL. Conserva calibration.json y validation.json."""
+    """Construye (o comprueba) el paquete BOL. Conserva calibration.json y rehace
+    validation.json con las series nuevas."""
     raw = raw or latest_raw()
     files = {name: fn(raw) for name, fn in OUTPUTS.items()}
     meta = country_meta(raw)
@@ -413,15 +511,31 @@ def build(check: bool = False, raw: Path | None = None) -> int:
         d = registry.country_dir(ISO3)
         want = {**files, "country.json": json.dumps(meta, ensure_ascii=False, indent=1) + "\n"}
         for name, text in want.items():
-            same = exists and (d / name).is_file() and (d / name).read_text(encoding="utf-8") == text
-            print(f"  {name}: {'al día' if same else 'DESACTUALIZADO'}")
+            cur = (d / name).read_text(encoding="utf-8") if exists and (d / name).is_file() else None
+            # D-35: lo importado por el usuario no es parte de la descarga: se quita antes de comparar
+            auto, entries = strip_imports(cur) if cur is not None and name.endswith(".csv") \
+                else (cur, [])
+            same = auto == text
+            extra = ""
+            if entries:
+                extra = " (con datos importados: " + ", ".join(
+                    f"{e.get('col')} {e.get('periodos')} [{e.get('modo')}]" for e in entries) + ")"
+            print(f"  {name}: {'al día' if same else 'DESACTUALIZADO'}{extra}")
             bad += not same
         return 1 if bad else 0
     if exists:
         d = registry.country_dir(ISO3)
-        for keep in ("calibration.json", "validation.json"):
-            if (d / keep).is_file():
-                files[keep] = (d / keep).read_text(encoding="utf-8")
+        if (d / "calibration.json").is_file():
+            files["calibration.json"] = (d / "calibration.json").read_text(encoding="utf-8")
+        # D-35: conserva lo importado por el usuario sobre las series regeneradas
+        for name in list(files):
+            if name.endswith(".csv") and (d / name).is_file():
+                files[name] = reapply_imports(files[name], (d / name).read_text(encoding="utf-8"))
+    # el informe de verificación se rehace con las series nuevas (antes se conservaba el viejo)
+    from engine.countries.validate import validate_package
+    preset = json.loads(files["calibration.json"]) if "calibration.json" in files else None
+    rep = validate_package(meta, {k: v for k, v in files.items() if k.endswith(".csv")}, preset)
+    files["validation.json"] = json.dumps(rep, ensure_ascii=False, indent=1) + "\n"
     path = registry.write_country(ISO3, meta, files, replace=True)
     for name, text in files.items():
         print(f"  escrito {path.name}/{name} ({text.count(chr(10))} líneas)")

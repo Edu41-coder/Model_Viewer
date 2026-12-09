@@ -242,6 +242,15 @@ def route_c(req: dict) -> dict:
     if bad:
         raise KeyError(f"Métodos desconocidos: {sorted(bad)}")
 
+    # D-34: periodos proyectados (Y_proyeccion = 1, p. ej. WEO): entran en los filtros para atenuar
+    # el sesgo de final de muestra, pero el «último» Y^P (tabla, «Usar este Y^P») es el del último
+    # periodo observado
+    pc = col.get("Y_proyeccion")
+    projected = (np.nan_to_num(pc, nan=0.0) == 1) if pc is not None else np.zeros(len(Y), bool)
+    observed = np.flatnonzero(~projected)
+    if not observed.size:
+        raise ValueError("Todos los periodos son proyecciones: no hay datos observados")
+
     results, notices = {}, []
     for m in methods:
         try:
@@ -264,11 +273,18 @@ def route_c(req: dict) -> dict:
                 r = kalman_potential(Y, lam, infl)
                 notices += [{**n, "method": m} for n in r.pop("notices")]
             r["label"] = METHOD_LABELS[m]
-            fin = np.flatnonzero(np.isfinite(r["Y_P"]))   # último periodo con potencial
+            ok = np.isfinite(r["Y_P"])
+            fin = np.flatnonzero(ok & ~projected)          # último periodo observado con potencial
+            if not fin.size:
+                raise ValueError("Sin potencial en ningún periodo observado")
             r["last_period"] = ds.periods[sl][fin[-1]]
             r["Y_P_last"] = float(r["Y_P"][fin[-1]])
             r["gap_last"] = float(r["gap"][fin[-1]])
             r["to_params"] = {"Y_P": r["Y_P_last"] * ds.per_year}
+            fp = np.flatnonzero(ok & projected)
+            if fp.size:                                    # informativo: final de la proyección
+                r["proj_last_period"] = ds.periods[sl][fp[-1]]
+                r["Y_P_proj_last"] = float(r["Y_P"][fp[-1]])
             results[m] = r
         except (ValueError, KeyError, np.linalg.LinAlgError) as exc:
             results[m] = {"label": METHOD_LABELS[m], "error": str(exc)}
@@ -285,6 +301,15 @@ def route_c(req: dict) -> dict:
                         "value": None,
                         "message": "Se usa el inicio sugerido por el conjunto de datos ("
                                    + ds.meta["inicio_sugerido"] + "). Puedes cambiarlo."})
+    if projected.any():
+        pp = [p for p, f in zip(ds.periods[sl], projected) if f]
+        notices.append({"code": "projections", "severity": "warning", "ref": "D-34",
+                        "value": len(pp),
+                        "message": f"Los periodos {pp[0]}–{pp[-1]} son proyecciones (no datos "
+                                   "observados) y se sombrean en los gráficos. Solo sirven para "
+                                   "atenuar el sesgo de final de muestra de los filtros: la tabla "
+                                   "y «Usar este Y^P» toman el último periodo observado ("
+                                   f"{ds.periods[sl][observed[-1]]})."})
     end_n = 2 * ds.per_year
     notices.append({"code": "endpoint_bias", "severity": "info", "ref": "",
                     "value": end_n,
@@ -300,6 +325,7 @@ def route_c(req: dict) -> dict:
         "route": "C", "dataset": ds.describe(), "frequency": ds.frequency,
         "per_year": ds.per_year, "periods": ds.periods[sl], "t": t, "Y": Y,
         "hp_lambda": lam, "breaks": breaks, "break_flags": flags, "methods": results,
+        "projected": projected, "last_observed": ds.periods[sl][observed[-1]],
         "notices": notices,
     }
     lambdas = req.get("lambdas") or ([6.25, 25, 100, 400, 1600] if ds.per_year == 1

@@ -244,6 +244,22 @@ function breakShapes(res) {
   return shapes;
 }
 
+// D-34: periodos proyectados (Y_proyeccion = 1, p. ej. WEO), sombreados en gris con un rótulo;
+// no son datos observados y la tabla usa el último periodo observado
+function projShapes(res) {
+  const f = res.projected || [];
+  const i0 = f.indexOf(true);
+  if (i0 < 0) return { shapes: [], annotations: [] };
+  return {
+    shapes: [{ type: "rect", xref: "x", yref: "paper", x0: i0 - 0.5, x1: f.length - 0.5, y0: 0, y1: 1,
+      fillcolor: "rgba(120,120,120,.13)", line: { width: 0 }, layer: "below" }],
+    annotations: [{ xref: "x", yref: "paper", x: (i0 - 0.5 + f.length - 0.5) / 2, y: 0.99, yanchor: "top",
+      text: "Proyección (no observado)", showarrow: false, font: { size: 10, color: "#666" } }],
+  };
+}
+// marca «(proyección)» en el texto emergente de cada punto proyectado
+const projHover = (res) => (res.projected || []).map((p) => (p ? " (proyección)" : ""));
+
 function chartC(view, kind) {
   const { chartEl, state } = view;
   const res = cache.results.C;
@@ -270,6 +286,7 @@ function chartC(view, kind) {
       ${annualCol ? "<th title=\"Y^P anualizado, que es el que usan los modelos (D-21)\">Y^P anual¹</th>" : ""}${res.accuracy ? "<th title=\"Correlación con el gap verdadero (solo datos sintéticos)\">Corr.²</th><th title=\"Raíz del error cuadrático medio del gap, en puntos porcentuales\">RMSE²</th>" : ""}</tr></thead>
       <tbody>${rows}${errs.map(([, r]) => `<tr><td>${escapeHtml(r.label)}</td><td colspan="6" class="muted wrap">${escapeHtml(r.error)}</td></tr>`).join("")}</tbody></table></div>
       <p class="muted" style="margin:.2rem .6rem;font-size:.78rem">«Usar» copia a las secciones 1–4 el Y^P anual${annualCol ? " (¹ Y^P anualizado, D-21)" : ""}.${res.accuracy ? " ² Frente al gap verdadero de los datos sintéticos (correlación; RMSE en p.p.)." : ""}</p>
+      ${projNote(res, ms)}
       <p class="muted" style="margin:.2rem .6rem;font-size:.78rem">Datos: ${escapeHtml(res.dataset.meta.titulo || res.dataset.id)}. Fuente: ${escapeHtml(res.dataset.meta.fuente || "—")}. Descarga: ${escapeHtml(res.dataset.meta.fecha_descarga || "—")}. Unidades: ${escapeHtml(res.dataset.meta.unidades || "—")}.</p>`;
     chartEl.querySelectorAll("button[data-m]").forEach((b) => b.addEventListener("click", () =>
       usePotential(view, res.methods[b.dataset.m].to_params.Y_P, res.methods[b.dataset.m].label)));
@@ -278,19 +295,22 @@ function chartC(view, kind) {
   if (chartEl.querySelector("table, p")) chartEl.innerHTML = "";
   if (kind === "c_lambda") {
     const s = res.hp_sensitivity;
-    const traces = s.lambda.map((lam, k) => ({ x, y: s.gap[k].map((g) => g * 100), mode: "lines",
+    const ph = projHover(res), pj = projShapes(res);
+    const traces = s.lambda.map((lam, k) => ({ x, y: s.gap[k].map((g) => g * 100), mode: "lines", customdata: ph,
       name: `λ = ${fmtNum(lam, lam < 10 ? 2 : 0)}`, line: { width: 2, color: ["#257de0", "#f47230", "#00b894", "#f2a600", "#6a4ce2"][k % 5] },
-      hovertemplate: `λ = ${lam}<br>%{x}: %{y:.2f} %<extra></extra>` }));
+      hovertemplate: `λ = ${lam}<br>%{x}%{customdata}: %{y:.2f} %<extra></extra>` }));
     return draw(chartEl, traces, baseLayout({
       title: { text: "Sensibilidad del gap del filtro HP a λ", font: { size: 14 }, x: 0.01 },
       yaxis: { ...AXIS, title: { ...AXIS.title, text: "Gap (% del potencial)" }, ticksuffix: " %" },
-      xaxis: { ...AXIS, type: "category", nticks: 12 }, shapes: breakShapes(res),
+      xaxis: { ...AXIS, type: "category", nticks: 12 }, shapes: [...breakShapes(res), ...pj.shapes], annotations: pj.annotations,
     }));
   }
   const traces = [];
+  const ph = projHover(res), pj = projShapes(res);
   if (kind === "c_levels") {
-    traces.push({ x, y: res.Y, mode: "lines", name: "PIB observado", line: { color: "#191919", width: 2 },
-      hovertemplate: "%{x}: %{y:,.1f}<extra>PIB observado</extra>" });
+    traces.push({ x, y: res.Y, mode: "lines", name: pj.shapes.length ? "PIB observado y proyectado" : "PIB observado",
+      line: { color: "#191919", width: 2 }, customdata: ph,
+      hovertemplate: "%{x}%{customdata}: %{y:,.1f}<extra>PIB</extra>" });
   }
   if (res.truth) {
     traces.push({ x, y: kind === "c_levels" ? res.truth.Y_P : res.truth.gap.map((g) => g * 100), mode: "lines",
@@ -299,8 +319,8 @@ function chartC(view, kind) {
   }
   for (const [m, r] of ms) {
     traces.push({ x, y: kind === "c_levels" ? r.Y_P : r.gap.map((g) => (g === null ? null : g * 100)), mode: "lines",
-      name: r.label, line: { color: METHOD_COLORS[m], dash: METHOD_DASH[m], width: 2 },
-      hovertemplate: `%{x}: %{y:,.2f}<extra>${escapeHtml(r.label)}</extra>` });
+      name: r.label, line: { color: METHOD_COLORS[m], dash: METHOD_DASH[m], width: 2 }, customdata: ph,
+      hovertemplate: `%{x}%{customdata}: %{y:,.2f}<extra>${escapeHtml(r.label)}</extra>` });
     if (kind === "c_gap" && m === "kalman" && r.gap_lo) {
       traces.push({ x: [...x, ...[...x].reverse()], y: [...r.gap_hi.map((g) => g * 100), ...[...r.gap_lo].reverse().map((g) => g * 100)],
         fill: "toself", fillcolor: "rgba(106,76,226,.12)", line: { width: 0 }, hoverinfo: "skip",
@@ -314,8 +334,18 @@ function chartC(view, kind) {
     yaxis: kind === "c_levels"
       ? { ...AXIS, title: { ...AXIS.title, text: res.dataset.meta.unidades ? "PIB real (ver unidades en la tabla)" : "PIB real" } }
       : { ...AXIS, title: { ...AXIS.title, text: "Gap = Y/Y^P − 1 (%)" }, ticksuffix: " %", range: gapRange(ms) },
-    shapes: breakShapes(res), hovermode: "x unified",
+    shapes: [...breakShapes(res), ...pj.shapes], annotations: pj.annotations, hovermode: "x unified",
   }));
+}
+
+// D-34: nota de la tabla cuando la serie trae proyecciones
+function projNote(res, ms) {
+  const f = res.projected || [];
+  const i0 = f.indexOf(true);
+  if (i0 < 0) return "";
+  const proj = ms.filter(([, r]) => r.Y_P_proj_last != null)
+    .map(([, r]) => `${escapeHtml(r.label)} ${fmtNum(r.Y_P_proj_last, 1)}`).join("; ");
+  return `<p class="muted warnbox" style="margin:.2rem .6rem;font-size:.78rem">${escapeHtml(res.periods[i0])}–${escapeHtml(res.periods[f.length - 1])}: proyecciones, no datos observados (D-34). La tabla y «Usar» toman el último periodo observado (${escapeHtml(res.last_observed)}).${proj ? ` Y^P al final de la proyección (${escapeHtml(res.periods[f.length - 1])}), solo informativo: ${proj}.` : ""}</p>`;
 }
 
 // Rango del eje del gap según las estimaciones puntuales: la banda del Kalman puede ser muy

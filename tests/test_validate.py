@@ -38,8 +38,9 @@ def test_bolivia_passes():
     files = {f.name: f.read_text(encoding="utf-8") for f in BOL.glob("*.csv")}
     rep = check(files, meta=META, run_model=True)
     assert rep["ok"] and rep["counts"]["error"] == 0
-    # avisos esperados y legítimos: COVID en 2020T2–T3 y serie trimestral corta (D-24)
-    assert codes(rep, "warning") == {"growth_outlier", "short_sample", "kalman_short"}
+    # aviso esperado y legítimo: COVID en 2020T2–T3
+    # D-36: la trimestral va de 1990 a 2025; ya no es corta (solo queda 2020Q2–Q3)
+    assert codes(rep, "warning") == {"growth_outlier"}
     assert all(i["file"] == "trimestral.csv" for i in rep["items"] if i["level"] == "warning")
     assert rep["datasets"]["anual"]["methods"] == {"filtros": True, "production": True,
                                                    "kalman": True, "kalman_phillips": True,
@@ -233,3 +234,20 @@ def test_seasonality_ignores_short_or_annual_series():
     x = np.exp(np.cumsum([0.01 + (0.05 if k % 4 == 0 else -0.0167) for k in range(40)] + noise))
     t = seasonal_test(per, x)
     assert t["r2"] > 0.95 and t["p"] < 1e-6                                 # estacionalidad pura
+
+
+def test_seasonality_long_series_criterion():
+    """D-35: el PIB nominal trimestral del INE (1990–2024, sin desestacionalizar) tiene R² 0,17
+    pero p ≈ 1e-5 con 139 variaciones: avisa por el criterio de series largas."""
+    from pathlib import Path
+    from engine.countries.mapping import build_csv
+    from engine.countries.tabular import read_table
+    from engine.countries.validate import is_seasonal, seasonal_test
+    from engine.potential.data import parse_csv
+    f = Path(__file__).resolve().parent / "fixtures" / "fuentes" / "ine_bol_pib_gasto_corrientes.xlsx"
+    text, _ = build_csv(read_table(f.read_bytes(), f.name), [{"index": 6, "target": "Y"}])
+    ds = parse_csv(text)
+    t = seasonal_test(ds.periods, ds.columns["Y"])
+    assert t["n"] == 139 and 0.10 < t["r2"] < 0.25 and t["p"] < 0.001 and is_seasonal(t)
+    assert not is_seasonal({"r2": 0.17, "p": 1e-5, "n": 33})                # serie corta: no
+    assert not is_seasonal({"r2": 0.12, "p": 0.30, "n": 33})                # Bolivia ajustada

@@ -7,8 +7,11 @@ La usa `engine.cli countries` (y, a través de él, web/api/countries.php). Acci
   {"action": "template"}                               plantilla CSV y columnas reconocidas
   {"action": "download", "iso3": "PER"}                descarga por ISO3 → borrador
   {"action": "upload", "iso3": "PER", "name": "Perú",
-   "files": [{"name": "x.csv", "text": "…", "dataset": "trimestral"?}],
-   "token": "…"?}                                      CSV subidos → borrador (nuevo o existente)
+   "files": [{"name": "x.csv", "text": "…", "dataset": "trimestral"?, "flows": "sum"?}],
+   "token": "…"?}                                      CSV subidos → borrador (nuevo o existente).
+                                                       Un CSV mensual se agrega a trimestral
+                                                       (D-33; flows: "sum" o "mean"); el resumen
+                                                       va en "aggregated" y en extra.aggregations
   {"action": "upload_package", "zip_b64": "…"}         paquete exportado (zip) → borrador
   {"action": "update", "token": "…", "meta": {...},
    "headers": {"anual.csv": {"fuente": "…", "unidades": "…"}}}   valores del asistente
@@ -24,6 +27,9 @@ La usa `engine.cli countries` (y, a través de él, web/api/countries.php). Acci
   {"action": "rate_options", "iso3": "PER"}            opción de r̄ y tabla comparativa (D-32)
   {"action": "remove_calibration", "iso3": "PER"}
   {"action": "cache", "clear": false}                  espacio de la caché (y vaciarla)
+  {"action": "import_inspect" | "import_preview" | "import_apply", …}
+                                                       importador general de datos (D-35):
+                                                       formato en engine/countries/import_data.py
 
 Seguridad: los códigos, tokens y nombres se validan en engine/countries/registry.py; el
 contenido de los CSV y del zip es dato no confiable (se valida antes de guardar, el zip solo
@@ -44,6 +50,7 @@ from engine.potential.data import parse_csv
 
 from . import registry
 from .calibrate import calibrate_files, calibrate_saved, calibration_text
+from .monthly import MonthlyError, aggregate, is_monthly, summary_text
 from .package import csv_frequency, sync_files
 from .registry import CountryError
 from .validate import KNOWN_COLUMNS, MAX_CSV_BYTES, validate_package
@@ -258,10 +265,13 @@ def act_template(req):
             "2001,103000,0.030,0.075,3.6,21000,12200\n")
     return {"csv": text, "columns": KNOWN_COLUMNS,
             "rules": ["Separador: coma. Decimales: punto. Celdas vacías si falta un dato.",
-                      "Primera columna 'periodo': 1995 (anual) o 1995Q1 (trimestral), "
-                      "consecutivos y en orden.",
+                      "Primera columna 'periodo': 1995 (anual), 1995Q1 (trimestral) o 1995-01 / "
+                      "1995M01 (mensual), consecutivos y en orden.",
+                      "Una serie mensual se convierte en trimestral al subirla (D-33): los flujos "
+                      "se suman (o se promedian, si son índices), las tasas se promedian y K "
+                      "toma el último mes; solo cuentan los trimestres completos.",
                       "Y (PIB real) es obligatoria y positiva; las tasas van en fracción.",
-                      "Un fichero por frecuencia (anual y, si la hay, trimestral)."]}
+                      "Un fichero por frecuencia (anual y, si la hay, trimestral o mensual)."]}
 
 
 def act_download(req):
@@ -286,28 +296,43 @@ def act_upload(req):
     else:
         iso3 = registry.check_iso3(str(req.get("iso3", "")).strip().upper())
         meta, files, extra = None, {}, {}
-    added = {}
+    added, aggregated = {}, {}
+    aggs = dict(extra.get("aggregations") or {})
     for it in items:
         if not isinstance(it, dict):
             raise ApiError("Formato de fichero no válido")
         label = str(it.get("name", "fichero"))[:80]
         text = _check_text(it.get("text"), label)
+        agg = None
+        if is_monthly(text):                         # D-33 (a): mensual → trimestral
+            flows = it.get("flows") or "sum"
+            try:
+                text, summ = aggregate(text, flows)
+            except MonthlyError as exc:
+                raise ApiError(f"{label}: {exc}") from None
+            agg = {"source": label, "flows": flows, "summary": summ, "text": summary_text(summ)}
         name = _dataset_name(text, it.get("dataset"), set(n.rsplit(".", 1)[0] for n in files))
         files[f"{name}.csv"] = text
         added[label] = f"{name}.csv"
+        if agg:
+            aggs[f"{name}.csv"] = aggregated[label] = agg
+        else:
+            aggs.pop(f"{name}.csv", None)            # sustituida por una serie no mensual
     if token:
         meta.setdefault("breaks", {})
         for n, t in files.items():
             f = csv_frequency(t) if n.endswith(".csv") else None
             if f:
                 meta["breaks"].setdefault(f, [])
-        registry.update_staging(token, meta=meta, files={v: files[v] for v in added.values()})
+        registry.update_staging(token, meta=meta, files={v: files[v] for v in added.values()},
+                                extra={**extra, "aggregations": aggs})
     else:
         meta, sug = _suggest_from_files(iso3, req.get("name"), files)
-        token = registry.create_staging(meta, files, {"suggestions": sug, "missing": []})
+        token = registry.create_staging(meta, files, {"suggestions": sug, "missing": [],
+                                                      "aggregations": aggs})
     meta, files, _ = registry.read_staging(token)
     _store_validation(token, validate_package(meta, sync_files(meta, files)))
-    return {**_draft_response(token), "added": added}
+    return {**_draft_response(token), "added": added, "aggregated": aggregated}
 
 
 def act_upload_package(req):
@@ -548,6 +573,26 @@ ACTIONS = {"list": act_list, "get": act_get, "template": act_template, "download
            "delete": act_delete, "export": act_export, "calibrate": act_calibrate,
            "rate_options": act_rate_options,
            "remove_calibration": act_remove_calibration, "cache": act_cache}
+
+
+def _import_action(name):
+    """Acciones del importador general (D-35, 16.4): sus errores explicables pasan a ApiError."""
+    def fn(req):
+        from . import import_data
+        try:
+            out = getattr(import_data, f"act_{name}")(req)
+        except import_data.ImportError_ as exc:
+            raise ApiError(str(exc)) from None
+        if name == "import_apply":
+            _store_validation(out["token"], out["validation"])
+            if req.get("token"):                     # desde el asistente: borrador actualizado
+                out["draft"] = _draft_response(out["token"])
+        return out
+    return fn
+
+
+for _n in ("import_inspect", "import_preview", "import_apply"):
+    ACTIONS[_n] = _import_action(_n)
 
 
 def run(req: dict) -> dict:

@@ -24,7 +24,8 @@ def raw():
 
 def test_raw_files_match_manifest(raw):
     man = json.loads((raw / "manifest.json").read_text(encoding="utf-8"))
-    assert len(man["files"]) == len(fb.WB_INDICATORS) + len(fb.IMF_INDICATORS) + 2
+    # PWT, INE base 2017 y, desde D-36, el cuadro 01.01.01 del INE (base 1990, copia manual)
+    assert len(man["files"]) == len(fb.WB_INDICATORS) + len(fb.IMF_INDICATORS) + 3
     for f in man["files"]:
         data = (raw / f["file"]).read_bytes()
         assert hashlib.sha256(data).hexdigest() == f["sha256"], f["file"]
@@ -46,6 +47,35 @@ def test_world_bank_and_ine_share_base_2017(raw):
         q = [v for p, v in zip(per, val) if p.startswith(str(year))]
         assert len(q) == 4
         assert sum(q) * 1e6 == pytest.approx(wb[year], rel=2e-3), year
+
+
+def test_quarterly_retropolated_with_base_1990(raw, tmp_path):
+    """D-36: Y_nsa 1990Q1–2016Q4 = base 1990 × cociente de 2017. Es el mismo empalme que el WDI:
+    la suma de los trimestres coincide con su PIB anual. Sin el cuadro 01.01.01 la serie es la
+    de antes (2017Q1–2025Q2), byte a byte."""
+    import shutil
+    wb = fb.read_wb(raw, "NY.GDP.MKTP.KN")
+    ds = load_dataset(QUART)
+    ynsa = dict(zip(ds.periods, ds.columns["Y_nsa"]))
+    for year in range(1990, 2017):
+        assert sum(ynsa[f"{year}Q{q}"] for q in range(1, 5)) * 1e6 == pytest.approx(
+            wb[year], rel=1e-6), year
+    assert "base 1990 ×" in ds.meta["empalme"] and "2017" in ds.meta["empalme"]
+    # sin la base 1990: la serie corta de antes
+    bare = tmp_path / raw.name
+    shutil.copytree(raw, bare)
+    (bare / fb.INE1990_FILE).unlink()
+    old = (fb.ROOT / "tests" / "fixtures" / "fuentes" / "bol_trimestral_2017_2025.csv")
+    assert fb.build_quarterly(bare) == old.read_text(encoding="utf-8")
+    assert "base 1990" not in fb.country_meta(bare)["sources"]
+
+
+def test_find_ine1990_by_title(tmp_path, raw):
+    """El cuadro se reconoce por su título; los de precios corrientes o de variaciones no valen."""
+    import shutil
+    assert fb.find_ine1990(fb.ROOT / "tests" / "fixtures" / "fuentes") is None
+    shutil.copy(raw / fb.INE1990_FILE, tmp_path / "cualquier_nombre.xlsx")
+    assert fb.find_ine1990(tmp_path).name == "cualquier_nombre.xlsx"
 
 
 def test_annual_metadata_and_columns():
@@ -90,7 +120,7 @@ def test_employment_definition():
 
 def test_quarterly_seasonal_adjustment():
     ds = load_dataset(QUART)
-    assert ds.frequency == "trimestral" and ds.periods[0] == "2017Q1"
+    assert ds.frequency == "trimestral" and ds.periods[0] == "1990Q1"   # D-36
     y, ynsa = ds.columns["Y"], ds.columns["Y_nsa"]
     for k in range(0, len(y) - 3, 4):                     # años completos
         assert y[k:k + 4].sum() == pytest.approx(ynsa[k:k + 4].sum(), rel=0.015)
@@ -149,3 +179,21 @@ def test_kalman_cycle_persistence_is_bounded():
     e = k["estimates"]
     assert e["phi1"] + e["phi2"] <= 0.95 + 1e-9
     assert max(k["gap_hi"]) < 1.0 and min(k["gap_lo"]) > -1.0
+
+
+def test_route_c_marks_projections_and_uses_last_observed():
+    """D-34: los años del WEO (Y_proyeccion = 1) se marcan y no se usan como «último» Y^P."""
+    r = run({"route": "C", "dataset": PROJ, "methods": ["hp", "production"], "alpha": 0.489})
+    assert r["last_observed"] == "2025"
+    proj = [p for p, f in zip(r["periods"], r["projected"]) if f]
+    assert proj == [str(y) for y in range(2026, 2032)]
+    hp = r["methods"]["hp"]
+    assert hp["last_period"] == "2025" and hp["proj_last_period"] == "2031"
+    k = r["periods"].index("2025")
+    assert hp["Y_P_last"] == pytest.approx(hp["Y_P"][k])
+    assert hp["to_params"]["Y_P"] == pytest.approx(hp["Y_P_last"])
+    assert "proj_last_period" not in r["methods"]["production"]      # sin K ni L proyectados
+    n = [x for x in r["notices"] if x["code"] == "projections"]
+    assert len(n) == 1 and "2026–2031" in n[0]["message"] and n[0]["ref"] == "D-34"
+    obs = run({"route": "C", "dataset": ANNUAL, "methods": ["hp"]})
+    assert not any(obs["projected"]) and not any(x["code"] == "projections" for x in obs["notices"])
